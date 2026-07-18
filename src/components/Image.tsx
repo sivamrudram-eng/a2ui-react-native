@@ -10,10 +10,11 @@ import {
   View,
   ActivityIndicator,
   StyleSheet,
-  ImageStyle,
+  ImageResizeMode,
 } from 'react-native';
 import type { ImageComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UIImageProps {
   component: ImageComponent;
@@ -24,21 +25,13 @@ export const A2UIImage: React.FC<A2UIImageProps> = ({ component, dataModel }) =>
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
-  // Resolve src - could be string or BoundValue
-  const src = resolveValue(component.src, dataModel);
-
-  // Resolve dimensions
-  const width = component.width !== undefined
-    ? resolveValue(component.width, dataModel) as number
-    : undefined;
-
-  const height = component.height !== undefined
-    ? resolveValue(component.height, dataModel) as number
-    : undefined;
+  // Resolve url - could be string or BoundValue
+  const src = resolveValue(component.url, dataModel);
 
   // Resolve alt text
-  const alt = component.alt !== undefined
-    ? String(resolveValue(component.alt, dataModel) ?? '')
+  const description = component.description;
+  const alt = description !== undefined
+    ? String(resolveValue(description, dataModel) ?? '')
     : undefined;
 
   // Resolve visibility
@@ -50,56 +43,95 @@ export const A2UIImage: React.FC<A2UIImageProps> = ({ component, dataModel }) =>
     return null;
   }
 
-  // Build image style
-  const imageStyle: ImageStyle = {};
-
-  if (width !== undefined) {
-    imageStyle.width = width;
-  }
-
-  if (height !== undefined) {
-    imageStyle.height = height;
-  }
-
   // Resolve any custom style BoundValues
   const customStyle = resolveStyleValues(
     component.style as Record<string, BoundValue | string | number> | undefined,
     dataModel
   );
 
+  // Handle variant styles
+  const variantStyles: Record<string, Record<string, any>> = {
+    icon: {
+      width: 24,
+      height: 24,
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+    },
+    smallFeature: {
+      width: 60,
+      height: 60,
+      borderRadius: 8,
+    },
+    mediumFeature: {
+      width: 120,
+      height: 120,
+      borderRadius: 12,
+    },
+    largeFeature: {
+      width: "100%",
+      height: 240,
+      borderRadius: 12,
+    },
+    header: {
+      width: "100%",
+      height: 200,
+    },
+  };
+
+  let variantStyle: Record<string, any> = {};
+  if (component.variant && variantStyles[String(component.variant)]) {
+    variantStyle = variantStyles[String(component.variant)];
+  }
+
+  function normalizeImageFit(value: unknown): unknown {
+    if (typeof value !== 'string') return 'cover';
+    switch (value) {
+      case 'fill':
+        return 'stretch';
+      case 'none':
+      case 'scale-down':
+        return 'center';
+      default:
+        return 'cover';
+    }
+}
+
   // Handle resize mode
-  const resizeMode = component.resizeMode || 'cover';
+  const resizeMode = normalizeImageFit(component.fit) || 'cover';
 
   // Validate src
   if (!src || typeof src !== 'string') {
     return (
-      <View style={[styles.placeholder, imageStyle, customStyle]}>
+      <View style={[styles.placeholder, customStyle]}>
         <ActivityIndicator size="small" color="#8E8E93" />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, imageStyle, customStyle]}>
+    <View style={[styles.container, variantStyle, customStyle]}>
       {loading && !error && (
-        <View style={[styles.loadingOverlay, imageStyle]}>
+        <View style={[styles.loadingOverlay]}>
           <ActivityIndicator size="small" color="#007AFF" />
         </View>
       )}
 
       {error ? (
-        <View style={[styles.errorContainer, imageStyle]}>
+        <View style={[styles.errorContainer, variantStyle, customStyle]}>
           <RNImage
-            source={require('./placeholder.png')}
-            style={[styles.image, imageStyle]}
-            resizeMode="contain"
+            source={require('../res/images/unCertain.png')}
+            style={[styles.image, variantStyle, customStyle]}
+            resizeMode={resizeMode as ImageResizeMode}
           />
         </View>
       ) : (
         <RNImage
           source={{ uri: src }}
-          style={[styles.image, imageStyle]}
-          resizeMode={resizeMode}
+          style={[styles.image, variantStyle, customStyle]}
+          resizeMode={resizeMode as ImageResizeMode}
           onLoadStart={() => setLoading(true)}
           onLoadEnd={() => setLoading(false)}
           onError={() => {
@@ -117,6 +149,9 @@ const styles = StyleSheet.create({
   container: {
     position: 'relative',
     overflow: 'hidden',
+    borderRadius: 12,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   image: {
     width: '100%',
@@ -134,7 +169,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   errorContainer: {
-    backgroundColor: '#F2F2F7',
     alignItems: 'center',
     justifyContent: 'center',
   },

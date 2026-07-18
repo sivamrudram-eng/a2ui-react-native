@@ -6,15 +6,14 @@
 
 import React, { useCallback } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
-import type { ListComponent, BoundValue, ActionPayload } from '../types/a2ui-types';
-import { resolveValue, resolveStyleValues, createRelativeDataContext } from '../state/data-model-store';
+import type { ListComponent, BoundValue, ChildrenTemplate } from '../types/a2ui-types';
+import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { normalizeFlexAlignment } from '../protocol/legacy-protocol-adapter';
 
 export interface A2UIListProps {
   component: ListComponent;
   dataModel: Record<string, unknown>;
-  surfaceId: string;
-  onAction?: (payload: ActionPayload) => void;
-  renderItem: (itemData: unknown, index: number, itemDataModel: Record<string, unknown>) => React.ReactNode;
+  renderItem: (itemDataModel: Record<string, unknown>, index: number) => React.ReactNode;
 }
 
 export const A2UIList: React.FC<A2UIListProps> = ({
@@ -22,16 +21,16 @@ export const A2UIList: React.FC<A2UIListProps> = ({
   dataModel,
   renderItem,
 }) => {
-  // Resolve visibility
   const visible = component.visible !== undefined
     ? resolveValue(component.visible, dataModel)
     : true;
 
-  // Resolve items - could be array or BoundValue
-  const items = resolveValue(component.items, dataModel);
+  const items = resolveValue(
+    { path: (component.children as ChildrenTemplate).path },
+    dataModel
+  );
 
-  // Key extractor - must be before any early returns
-  const keyExtractor = useCallback((item: unknown, index: number) => {
+  const keyExtractor = useCallback((item: Record<string, unknown>, index: number) => {
     if (component.keyExtractor && typeof item === 'object' && item !== null) {
       const key = (item as Record<string, unknown>)[component.keyExtractor];
       if (key !== undefined) {
@@ -40,14 +39,10 @@ export const A2UIList: React.FC<A2UIListProps> = ({
     }
     return String(index);
   }, [component.keyExtractor]);
-
-  // Render item wrapper - must be before any early returns
-  const renderItemWrapper = useCallback(({ item, index }: { item: unknown; index: number }) => {
-    // Create a data context with the item
-    const itemDataModel = createRelativeDataContext(dataModel, item, '$item');
+  const renderItemWrapper = useCallback(({ item, index }: { item: Record<string, unknown>; index: number }) => {
     return (
       <View key={keyExtractor(item, index)}>
-        {renderItem(item, index, itemDataModel)}
+        {renderItem(item, index)}
       </View>
     );
   }, [dataModel, keyExtractor, renderItem]);
@@ -67,13 +62,23 @@ export const A2UIList: React.FC<A2UIListProps> = ({
     dataModel
   );
 
+  const alignItems = normalizeFlexAlignment(component.align);
+
+  const contentContainerStyle = {
+    flexGrow: 1,
+  };
+  if(alignItems) {
+    contentContainerStyle.alignItems = alignItems;
+  }
+
   return (
     <FlatList
       data={items}
+      horizontal={component.direction === 'horizontal'}
       keyExtractor={keyExtractor}
       renderItem={renderItemWrapper}
       style={[styles.list, customStyle]}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={contentContainerStyle}
     />
   );
 };
@@ -81,9 +86,6 @@ export const A2UIList: React.FC<A2UIListProps> = ({
 const styles = StyleSheet.create({
   list: {
     flex: 1,
-  },
-  contentContainer: {
-    flexGrow: 1,
   },
 });
 

@@ -5,32 +5,32 @@
  * in the data model using BoundValue objects with path-based references.
  */
 
-import type { BoundValue, LiteralBoundValue, PathBoundValue } from '../types/a2ui-types';
+import type { BoundValue, PathBoundValue, FunctionCall } from '../types/a2ui-types';
 
-/**
- * Check if a value is a BoundValue object
- */
-export function isBoundValue(value: unknown): value is BoundValue {
+export function isFunctionCall(value: unknown): value is FunctionCall {
   return (
     typeof value === 'object' &&
     value !== null &&
-    'type' in value &&
-    (value.type === 'literal' || value.type === 'path')
+    'call' in value &&
+    typeof (value as FunctionCall).call === 'string'
   );
 }
 
-/**
- * Check if a value is a literal BoundValue
- */
-export function isLiteralBoundValue(value: unknown): value is LiteralBoundValue {
-  return isBoundValue(value) && value.type === 'literal';
+export function parsePath(pathStr: string): string[] {
+  const p = pathStr.startsWith('/') ? pathStr.slice(1) : pathStr;
+  return p.split('/').filter(Boolean);
 }
 
 /**
  * Check if a value is a path BoundValue
  */
 export function isPathBoundValue(value: unknown): value is PathBoundValue {
-  return isBoundValue(value) && value.type === 'path';
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'path' in value &&
+    typeof (value as PathBoundValue).path === 'string'
+  );
 }
 
 /**
@@ -107,9 +107,6 @@ export function setValueAtPath(
  * ```typescript
  * const data = { userName: 'Alice' };
  *
- * resolveBoundValue({ type: 'literal', value: 'Hello' }, data);
- * // 'Hello'
- *
  * resolveBoundValue({ type: 'path', path: ['userName'] }, data);
  * // 'Alice'
  * ```
@@ -118,15 +115,120 @@ export function resolveBoundValue(
   boundValue: BoundValue,
   dataModel: Record<string, unknown>
 ): unknown {
-  if (boundValue.type === 'literal') {
-    return boundValue.value;
+  if (isFunctionCall(boundValue)) {
+    return resolveFunctionCall(boundValue, dataModel);
   }
 
-  if (boundValue.type === 'path') {
-    return getValueAtPath(dataModel, boundValue.path);
+  if ('path' in boundValue) {
+    const path = parsePath(boundValue.path);
+    return getValueAtPath(dataModel, path);
   }
 
   return undefined;
+}
+
+const FORMAT_STRING_REGEX = /(\\\$\{)|(\$\{([^}]*)\})/g;
+
+interface TemplatePart {
+  type: 'text' | 'path';
+  content: string;
+  path?: string[];
+}
+
+const templateCache = new Map<string, TemplatePart[]>();
+
+function parseFormatStringTemplate(template: string): TemplatePart[] {
+  const cached = templateCache.get(template);
+  if (cached) {
+    return cached;
+  }
+
+  const parts: TemplatePart[] = [];
+  let lastIndex = 0;
+
+  FORMAT_STRING_REGEX.lastIndex = 0;
+  let match;
+
+  while ((match = FORMAT_STRING_REGEX.exec(template)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: 'text', content: template.slice(lastIndex, match.index) });
+    }
+
+    if (match[1]) {
+      parts.push({ type: 'text', content: '${' });
+    } else if (match[3]) {
+      const expr = match[3];
+      const path = expr.startsWith('/')
+        ? expr.slice(1).split('/').filter(Boolean)
+        : expr.split('/').filter(Boolean);
+      parts.push({ type: 'path', content: expr, path });
+    }
+
+    lastIndex = FORMAT_STRING_REGEX.lastIndex;
+  }
+
+  if (lastIndex < template.length) {
+    parts.push({ type: 'text', content: template.slice(lastIndex) });
+  }
+
+  templateCache.set(template, parts);
+  return parts;
+}
+
+/**
+ * Parse formatString template and resolve interpolated expressions
+ * 
+ * @example
+ * ```typescript
+ * const data = { user: { firstName: 'Alice' }, appName: 'MyApp' };
+ * formatString('Hello, ${/user/firstName}! Welcome to ${/appName}.', data);
+ * // 'Hello, Alice! Welcome to MyApp.'
+ * ```
+ */
+export function formatString(
+  template: string,
+  dataModel: Record<string, unknown>
+): string {
+  if (!template.includes('$')) {
+    return template;
+  }
+
+  const parts = parseFormatStringTemplate(template);
+  const result: string[] = [];
+
+  for (const part of parts) {
+    if (part.type === 'text') {
+      result.push(part.content);
+    } else if (part.path) {
+      const resolvedValue = getValueAtPath(dataModel, part.path);
+      result.push(String(resolvedValue ?? ''));
+    }
+  }
+
+  return result.join('');
+}
+
+/**
+ * Resolve a FunctionCall to its actual value
+ */
+export function resolveFunctionCall(
+  funcCall: FunctionCall,
+  dataModel: Record<string, unknown>
+): unknown {
+  const { call, args } = funcCall;
+
+  switch (call) {
+    case 'formatString': {
+      const value = args?.value;
+      if (typeof value === 'string') {
+        return formatString(value, dataModel);
+      }
+      return String(value ?? '');
+    }
+    default:
+      console.warn(`Unsupported function call: ${call}`);
+      return undefined;
+  }
 }
 
 /**
@@ -146,7 +248,11 @@ export function resolveValue<T>(
   value: T | BoundValue,
   dataModel: Record<string, unknown>
 ): T | unknown {
-  if (isBoundValue(value)) {
+  if (isFunctionCall(value)) {
+    return resolveFunctionCall(value, dataModel);
+  }
+
+  if (isPathBoundValue(value)) {
     return resolveBoundValue(value, dataModel);
   }
 
@@ -185,30 +291,6 @@ export function resolveStyleValues(
   }
 
   return resolved;
-}
-
-/**
- * Create a relative data context for list item rendering
- * Combines parent data model with item-specific data
- *
- * @example
- * ```typescript
- * const parentData = { theme: 'dark' };
- * const itemData = { name: 'Item 1', price: 10 };
- *
- * createRelativeDataContext(parentData, itemData, 'item');
- * // { theme: 'dark', item: { name: 'Item 1', price: 10 } }
- * ```
- */
-export function createRelativeDataContext(
-  parentDataModel: Record<string, unknown>,
-  itemData: unknown,
-  itemKey: string = '$item'
-): Record<string, unknown> {
-  return {
-    ...parentDataModel,
-    [itemKey]: itemData,
-  };
 }
 
 /**

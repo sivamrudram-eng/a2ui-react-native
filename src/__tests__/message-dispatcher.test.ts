@@ -4,16 +4,16 @@
 
 import {
   createMessageDispatcher,
-  isBeginRenderingMessage,
-  isSurfaceUpdateMessage,
-  isDataModelUpdateMessage,
+  isCreateSurfaceMessage,
+  isUpdateComponentsMessage,
+  isUpdateDataModelMessage,
   isDeleteSurfaceMessage,
   isErrorMessage,
 } from '../dispatcher/message-dispatcher';
 import type {
-  BeginRenderingMessage,
-  SurfaceUpdateMessage,
-  DataModelUpdateMessage,
+  CreateSurfaceMessage,
+  UpdateComponentsMessage,
+  UpdateDataModelMessage,
   DeleteSurfaceMessage,
   ErrorMessage,
   A2UIMessage,
@@ -21,52 +21,51 @@ import type {
 
 describe('createMessageDispatcher', () => {
   describe('dispatching messages', () => {
-    it('should dispatch beginRendering messages', () => {
-      const onBeginRendering = jest.fn();
+    it('should dispatch createSurface messages', () => {
+      const onCreateSurface = jest.fn();
       const dispatcher = createMessageDispatcher({
-        handlers: { onBeginRendering },
+        handlers: { onCreateSurface },
       });
 
-      const message: BeginRenderingMessage = {
-        type: 'beginRendering',
+      const message: CreateSurfaceMessage = {
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       };
 
       dispatcher.dispatch(message);
 
-      expect(onBeginRendering).toHaveBeenCalledTimes(1);
-      expect(onBeginRendering).toHaveBeenCalledWith(message);
+      expect(onCreateSurface).toHaveBeenCalledTimes(1);
+      expect(onCreateSurface).toHaveBeenCalledWith(message);
     });
 
-    it('should dispatch surfaceUpdate messages', () => {
-      const onSurfaceUpdate = jest.fn();
+    it('should dispatch updateComponents messages', () => {
+      const onUpdateComponents = jest.fn();
       const dispatcher = createMessageDispatcher({
-        handlers: { onSurfaceUpdate },
+        handlers: { onUpdateComponents },
       });
 
-      const message: SurfaceUpdateMessage = {
-        type: 'surfaceUpdate',
+      const message: UpdateComponentsMessage = {
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [
-          { id: 'text1', type: 'Text', content: 'Hello' },
+          { id: 'text1', component: 'Text', text: 'Hello' },
         ],
       };
 
       dispatcher.dispatch(message);
 
-      expect(onSurfaceUpdate).toHaveBeenCalledTimes(1);
-      expect(onSurfaceUpdate).toHaveBeenCalledWith(message);
+      expect(onUpdateComponents).toHaveBeenCalledTimes(1);
+      expect(onUpdateComponents).toHaveBeenCalledWith(message);
     });
 
-    it('should dispatch dataModelUpdate messages', () => {
-      const onDataModelUpdate = jest.fn();
+    it('should dispatch updateDataModel messages', () => {
+      const onUpdateDataModel = jest.fn();
       const dispatcher = createMessageDispatcher({
-        handlers: { onDataModelUpdate },
+        handlers: { onUpdateDataModel },
       });
 
-      const message: DataModelUpdateMessage = {
-        type: 'dataModelUpdate',
+      const message: UpdateDataModelMessage = {
+        type: 'updateDataModel',
         surfaceId: 'main',
         path: ['user', 'name'],
         value: 'John',
@@ -74,8 +73,8 @@ describe('createMessageDispatcher', () => {
 
       dispatcher.dispatch(message);
 
-      expect(onDataModelUpdate).toHaveBeenCalledTimes(1);
-      expect(onDataModelUpdate).toHaveBeenCalledWith(message);
+      expect(onUpdateDataModel).toHaveBeenCalledTimes(1);
+      expect(onUpdateDataModel).toHaveBeenCalledWith(message);
     });
 
     it('should dispatch deleteSurface messages', () => {
@@ -135,17 +134,16 @@ describe('createMessageDispatcher', () => {
     it('should call onBeforeDispatch before handlers', () => {
       const callOrder: string[] = [];
       const onBeforeDispatch = jest.fn(() => callOrder.push('before'));
-      const onBeginRendering = jest.fn(() => callOrder.push('handler'));
+      const onCreateSurface = jest.fn(() => callOrder.push('handler'));
 
       const dispatcher = createMessageDispatcher({
-        handlers: { onBeginRendering },
+        handlers: { onCreateSurface },
         onBeforeDispatch,
       });
 
       dispatcher.dispatch({
-        type: 'beginRendering',
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       });
 
       expect(callOrder).toEqual(['before', 'handler']);
@@ -154,17 +152,16 @@ describe('createMessageDispatcher', () => {
     it('should call onAfterDispatch after handlers', () => {
       const callOrder: string[] = [];
       const onAfterDispatch = jest.fn(() => callOrder.push('after'));
-      const onBeginRendering = jest.fn(() => callOrder.push('handler'));
+      const onCreateSurface = jest.fn(() => callOrder.push('handler'));
 
       const dispatcher = createMessageDispatcher({
-        handlers: { onBeginRendering },
+        handlers: { onCreateSurface },
         onAfterDispatch,
       });
 
       dispatcher.dispatch({
-        type: 'beginRendering',
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       });
 
       expect(callOrder).toEqual(['handler', 'after']);
@@ -177,20 +174,19 @@ describe('createMessageDispatcher', () => {
       const handler2 = jest.fn();
 
       const dispatcher = createMessageDispatcher({
-        handlers: { onBeginRendering: handler1 },
+        handlers: { onCreateSurface: handler1 },
       });
 
-      const message: BeginRenderingMessage = {
-        type: 'beginRendering',
+      const message: CreateSurfaceMessage = {
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       };
 
       dispatcher.dispatch(message);
       expect(handler1).toHaveBeenCalledTimes(1);
       expect(handler2).toHaveBeenCalledTimes(0);
 
-      dispatcher.setHandlers({ onBeginRendering: handler2 });
+      dispatcher.setHandlers({ onCreateSurface: handler2 });
 
       dispatcher.dispatch(message);
       expect(handler1).toHaveBeenCalledTimes(1);
@@ -198,17 +194,17 @@ describe('createMessageDispatcher', () => {
     });
 
     it('should return current handlers', () => {
-      const onBeginRendering = jest.fn();
-      const onSurfaceUpdate = jest.fn();
+      const onCreateSurface = jest.fn();
+      const onUpdateComponents = jest.fn();
 
       const dispatcher = createMessageDispatcher({
-        handlers: { onBeginRendering, onSurfaceUpdate },
+        handlers: { onCreateSurface, onUpdateComponents },
       });
 
       const handlers = dispatcher.getHandlers();
 
-      expect(handlers.onBeginRendering).toBe(onBeginRendering);
-      expect(handlers.onSurfaceUpdate).toBe(onSurfaceUpdate);
+      expect(handlers.onCreateSurface).toBe(onCreateSurface);
+      expect(handlers.onUpdateComponents).toBe(onUpdateComponents);
     });
 
     it('should handle missing handlers gracefully', () => {
@@ -219,9 +215,8 @@ describe('createMessageDispatcher', () => {
       // Should not throw
       expect(() =>
         dispatcher.dispatch({
-          type: 'beginRendering',
+          type: 'createSurface',
           surfaceId: 'main',
-          rootId: 'root',
         })
       ).not.toThrow();
     });
@@ -229,64 +224,62 @@ describe('createMessageDispatcher', () => {
 });
 
 describe('message type guards', () => {
-  describe('isBeginRenderingMessage', () => {
-    it('should return true for beginRendering messages', () => {
+  describe('isCreateSurfaceMessage', () => {
+    it('should return true for createSurface messages', () => {
       const message: A2UIMessage = {
-        type: 'beginRendering',
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       };
-      expect(isBeginRenderingMessage(message)).toBe(true);
+      expect(isCreateSurfaceMessage(message)).toBe(true);
     });
 
     it('should return false for other message types', () => {
       const message: A2UIMessage = {
-        type: 'surfaceUpdate',
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [],
       };
-      expect(isBeginRenderingMessage(message)).toBe(false);
+      expect(isCreateSurfaceMessage(message)).toBe(false);
     });
   });
 
-  describe('isSurfaceUpdateMessage', () => {
-    it('should return true for surfaceUpdate messages', () => {
+  describe('isUpdateComponentsMessage', () => {
+    it('should return true for updateComponents messages', () => {
       const message: A2UIMessage = {
-        type: 'surfaceUpdate',
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [],
       };
-      expect(isSurfaceUpdateMessage(message)).toBe(true);
+      expect(isUpdateComponentsMessage(message)).toBe(true);
     });
 
     it('should return false for other message types', () => {
       const message: A2UIMessage = {
-        type: 'beginRendering',
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       };
-      expect(isSurfaceUpdateMessage(message)).toBe(false);
+      expect(isUpdateComponentsMessage(message)).toBe(false);
     });
   });
 
-  describe('isDataModelUpdateMessage', () => {
-    it('should return true for dataModelUpdate messages', () => {
+  describe('isUpdateDataModelMessage', () => {
+    it('should return true for updateDataModel messages', () => {
       const message: A2UIMessage = {
-        type: 'dataModelUpdate',
+        type: 'updateDataModel',
         surfaceId: 'main',
         path: ['user'],
         value: 'John',
       };
-      expect(isDataModelUpdateMessage(message)).toBe(true);
+      expect(isUpdateDataModelMessage(message)).toBe(true);
     });
 
     it('should return false for other message types', () => {
       const message: A2UIMessage = {
-        type: 'surfaceUpdate',
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [],
       };
-      expect(isDataModelUpdateMessage(message)).toBe(false);
+      expect(isUpdateDataModelMessage(message)).toBe(false);
     });
   });
 
@@ -301,7 +294,7 @@ describe('message type guards', () => {
 
     it('should return false for other message types', () => {
       const message: A2UIMessage = {
-        type: 'surfaceUpdate',
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [],
       };
@@ -321,7 +314,7 @@ describe('message type guards', () => {
 
     it('should return false for other message types', () => {
       const message: A2UIMessage = {
-        type: 'surfaceUpdate',
+        type: 'updateComponents',
         surfaceId: 'main',
         components: [],
       };

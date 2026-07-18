@@ -8,17 +8,18 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle, Platform } from 'react-native';
 import type { CardComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UICardProps {
   component: CardComponent;
   dataModel: Record<string, unknown>;
-  children?: React.ReactNode;
+  renderChild?: (childId: string) => React.ReactNode;
 }
 
 export const A2UICard: React.FC<A2UICardProps> = ({
   component,
   dataModel,
-  children,
+  renderChild,
 }) => {
   // Resolve visibility
   const visible = component.visible !== undefined
@@ -65,7 +66,7 @@ export const A2UICard: React.FC<A2UICardProps> = ({
 
   return (
     <View style={[styles.card, cardStyle, customStyle]}>
-      {children}
+      {component.child && renderChild(component.child)}
     </View>
   );
 };
@@ -74,7 +75,9 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 12,
-    padding: 16,
+    padding: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
     // Default shadow for iOS
     shadowColor: '#000',
     shadowOffset: {

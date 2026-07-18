@@ -5,7 +5,11 @@
  * Provides efficient lookup and traversal of the component tree.
  */
 
-import type { A2UIComponent } from '../types/a2ui-types';
+import type { A2UIComponent, ChildrenTemplate } from '../types/a2ui-types';
+
+function isStringArray(value: string[] | ChildrenTemplate | undefined): value is string[] {
+  return Array.isArray(value);
+}
 
 export interface ComponentBuffer {
   /** Add or update a component */
@@ -45,7 +49,7 @@ export interface ComponentBuffer {
  * @example
  * ```typescript
  * const buffer = createComponentBuffer();
- * buffer.set({ id: 'btn1', type: 'Button', label: 'Click' });
+ * buffer.set({ id: 'btn1', component: 'Button', label: 'Click' });
  * const btn = buffer.get('btn1');
  * ```
  */
@@ -91,9 +95,14 @@ export function createComponentBuffer(): ComponentBuffer {
       return [];
     }
 
-    return parent.children
-      .map(childId => components.get(childId))
-      .filter((c): c is A2UIComponent => c !== undefined);
+    if (isStringArray(parent.children)) {
+      return parent.children
+        .map(childId => components.get(childId))
+        .filter((c): c is A2UIComponent => c !== undefined);
+    }
+
+    const template = components.get(parent.children.componentId);
+    return template ? [template] : [];
   }
 
   function toMap(): Map<string, A2UIComponent> {
@@ -120,7 +129,7 @@ export function createComponentBuffer(): ComponentBuffer {
  * @example
  * ```typescript
  * traverseComponents(buffer, 'root', (component, depth) => {
- *   console.log('  '.repeat(depth) + component.type);
+ *   console.log('  '.repeat(depth) + component.component);
  * });
  * ```
  */
@@ -143,10 +152,20 @@ export function traverseComponents(
     }
 
     if (component.children) {
-      for (const childId of component.children) {
-        const shouldContinue = traverse(childId, depth + 1);
-        if (!shouldContinue) {
-          return false;
+      if (isStringArray(component.children)) {
+        for (const childId of component.children) {
+          const shouldContinue = traverse(childId, depth + 1);
+          if (!shouldContinue) {
+            return false;
+          }
+        }
+      } else {
+        const template = buffer.get(component.children.componentId);
+        if (template) {
+          const shouldContinue = traverse(template.id, depth + 1);
+          if (!shouldContinue) {
+            return false;
+          }
         }
       }
     }
@@ -162,9 +181,9 @@ export function traverseComponents(
  */
 export function findComponentsByType(
   buffer: ComponentBuffer,
-  type: string
+  component: string
 ): A2UIComponent[] {
-  return buffer.getAll().filter(c => c.type === type);
+  return buffer.getAll().filter(c => c.component === component);
 }
 
 /**
@@ -192,13 +211,22 @@ export function getComponentTree(
 
   const result: Record<string, unknown> = {
     id: root.id,
-    type: root.type,
+    component: root.component,
   };
 
-  if (root.children && root.children.length > 0) {
-    result.children = root.children
-      .map(childId => getComponentTree(buffer, childId))
-      .filter(c => c !== null);
+  if (root.children) {
+    const children = root.children;
+    if (isStringArray(children) && children.length > 0) {
+      result.children = children
+        .map(childId => getComponentTree(buffer, childId))
+        .filter(c => c !== null);
+    } else {
+      const childTemplate = children as ChildrenTemplate;
+      const template = getComponentTree(buffer, childTemplate.componentId);
+      if (template) {
+        result.children = [template];
+      }
+    }
   }
 
   return result;

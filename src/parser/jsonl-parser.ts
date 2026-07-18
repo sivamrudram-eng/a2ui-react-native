@@ -41,8 +41,8 @@ export interface JSONLParserResult {
  * });
  *
  * // Feed chunks from a stream
- * parser.feed('{"type":"beginRendering","surfaceId":"main"}\n');
- * parser.feed('{"type":"surfaceUpdate","components":[]}\n');
+ * parser.feed('{"type":"createSurface","surfaceId":"main"}\n');
+ * parser.feed('{"type":"updateComponents","components":[]}\n');
  * parser.end();
  * ```
  */
@@ -130,8 +130,8 @@ export function createJSONLParser(options: JSONLParserOptions): JSONLParserResul
  * @example
  * ```typescript
  * const messages = parseJSONL(`
- *   {"type":"beginRendering","surfaceId":"main","rootId":"root"}
- *   {"type":"surfaceUpdate","components":[]}
+ *   {"type":"createSurface","surfaceId":"main","rootId":"root"}
+ *   {"type":"updateComponents","components":[]}
  * `);
  * ```
  */
@@ -170,13 +170,13 @@ export function validateA2UIMessage(message: unknown): message is A2UIMessage {
   }
 
   switch (msg.type) {
-    case 'beginRendering':
+    case 'createSurface':
       return typeof msg.surfaceId === 'string' && typeof msg.rootId === 'string';
 
-    case 'surfaceUpdate':
+    case 'updateComponents':
       return typeof msg.surfaceId === 'string' && Array.isArray(msg.components);
 
-    case 'dataModelUpdate':
+    case 'updateDataModel':
       return typeof msg.surfaceId === 'string' && Array.isArray(msg.path);
 
     case 'deleteSurface':

@@ -14,8 +14,8 @@ import {
   StyleSheet,
   Platform,
 } from 'react-native';
-import type { DateTimeInputComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
-import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import type { DateTimeInputComponent, ActionPayload, BoundValue, PathBoundValue } from '../types/a2ui-types';
+import { resolveValue, resolveStyleValues, isPathBoundValue, parsePath, setValueAtPath } from '../state/data-model-store';
 
 export interface A2UIDateTimeInputProps {
   component: DateTimeInputComponent;
@@ -96,13 +96,17 @@ export const A2UIDateTimeInput: React.FC<A2UIDateTimeInputProps> = ({
   // Handle value change
   const handleChange = useCallback((text: string) => {
     setDateValue(text);
-
+    if (isPathBoundValue(component.value)) {
+      const boundValue = component.value as PathBoundValue;
+      setValueAtPath(dataModel, parsePath(boundValue.path), text);
+    }
     if (onAction && component.onChangeAction) {
       onAction({
-        actionId: component.onChangeAction,
+        name: component.onChangeAction,
         surfaceId,
-        componentId: component.id,
-        data: { value: text },
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: { value: text },
       });
     }
   }, [onAction, component.onChangeAction, component.id, surfaceId]);

@@ -8,6 +8,8 @@ export {
   createTheme,
   lightTheme,
   darkTheme,
+  EXTERNAL_MARGIN_VERTICAL,
+  EXTERNAL_MARGIN_HORIZONTAL,
 } from './ThemeContext';
 
 export type {

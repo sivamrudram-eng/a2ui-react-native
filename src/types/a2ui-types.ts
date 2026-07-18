@@ -3,24 +3,24 @@
  * Based on the A2UI specification from Google
  * https://a2ui.org/
  */
-
+ 
 import type React from 'react';
-
+ 
 // =============================================================================
 // Bound Values - For data binding
 // =============================================================================
 
-export interface LiteralBoundValue {
-  type: 'literal';
-  value: string | number | boolean | null;
-}
-
 export interface PathBoundValue {
-  type: 'path';
-  path: string[];
+  path: string;
 }
 
-export type BoundValue = LiteralBoundValue | PathBoundValue;
+export interface FunctionCall {
+  call: string;
+  args?: Record<string, unknown>;
+  returnType?: string;
+}
+
+export type BoundValue = PathBoundValue | FunctionCall;
 
 // =============================================================================
 // Base Component Definition
@@ -28,7 +28,7 @@ export type BoundValue = LiteralBoundValue | PathBoundValue;
 
 export interface BaseComponent {
   id: string;
-  type: string;
+  component: string;
   children?: string[]; // IDs of child components
   style?: Record<string, BoundValue | string | number>;
   visible?: BoundValue | boolean;
@@ -40,41 +40,39 @@ export interface BaseComponent {
 // =============================================================================
 
 export interface TextComponent extends BaseComponent {
-  type: 'Text';
-  content: BoundValue | string;
+  component: 'Text';
+  text: BoundValue | string;
   textStyle?: {
     fontSize?: number;
     fontWeight?: 'normal' | 'bold' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900';
     color?: string;
     textAlign?: 'left' | 'center' | 'right';
   };
+  variant?: string;
 }
 
 export interface ImageComponent extends BaseComponent {
-  type: 'Image';
-  src: BoundValue | string;
-  alt?: BoundValue | string;
-  width?: BoundValue | number;
-  height?: BoundValue | number;
-  resizeMode?: 'cover' | 'contain' | 'stretch' | 'center';
+  component: 'Image';
+  url?: BoundValue | string;
+  description?: BoundValue | string;
+  fit?: 'contain' | 'cover' | 'fill' | 'none' | 'scale-down';
+  variant?: string;
 }
 
 export interface IconComponent extends BaseComponent {
-  type: 'Icon';
+  component: 'Icon';
   name: BoundValue | string;
-  size?: BoundValue | number;
-  color?: BoundValue | string;
 }
 
 export interface DividerComponent extends BaseComponent {
-  type: 'Divider';
+  component: 'Divider';
   thickness?: number;
   color?: string;
-  orientation?: 'horizontal' | 'vertical';
+  axis?: 'horizontal' | 'vertical';
 }
 
 export interface VideoComponent extends BaseComponent {
-  type: 'Video';
+  component: 'Video';
   url: BoundValue | string;
   poster?: BoundValue | string;
   autoplay?: boolean;
@@ -87,7 +85,7 @@ export interface VideoComponent extends BaseComponent {
 }
 
 export interface AudioPlayerComponent extends BaseComponent {
-  type: 'AudioPlayer';
+  component: 'AudioPlayer';
   url: BoundValue | string;
   title?: BoundValue | string;
   artist?: BoundValue | string;
@@ -103,50 +101,74 @@ export interface AudioPlayerComponent extends BaseComponent {
 // Layout Components
 // =============================================================================
 
+export interface ChildrenTemplate {
+  componentId: string;
+  path: string;
+}
+
 export interface RowComponent extends BaseComponent {
-  type: 'Row';
+  component: 'Row';
   gap?: BoundValue | number;
-  justifyContent?: 'flex-start' | 'flex-end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
-  alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+  justify?: 'center' | 'end' | 'spaceAround' | 'spaceBetween' | 'spaceEvenly' | 'start' | "stretch";
+  align?: 'start' | 'end' | 'center' | 'stretch';
+  children?: string[] | ChildrenTemplate;
 }
 
 export interface ColumnComponent extends BaseComponent {
-  type: 'Column';
+  component: 'Column';
   gap?: BoundValue | number;
-  justifyContent?: 'flex-start' | 'flex-end' | 'center' | 'space-between' | 'space-around' | 'space-evenly';
-  alignItems?: 'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
+  justify?: 'start' | 'center' | 'end' | 'spaceAround' | 'spaceBetween' | 'spaceEvenly' | "stretch";
+  align?: 'start' | 'end' | 'center' | 'stretch';
+  children?: string[] | ChildrenTemplate;
 }
 
 export interface CardComponent extends BaseComponent {
-  type: 'Card';
+  component: 'Card';
   elevation?: number;
   borderRadius?: number;
   padding?: number;
+  child?: string;
 }
 
 export interface ListComponent extends BaseComponent {
-  type: 'List';
-  items: BoundValue | unknown[];
-  itemTemplate: string; // Component ID to use as template
+  component: 'List';
+  direction: "vertical" | "horizontal";
+  children: string[] | ChildrenTemplate;
   keyExtractor?: string; // Path to key field in item
+  align?: 'start' | 'end' | 'center' | 'stretch';
 }
 
 // =============================================================================
 // Interactive Components
 // =============================================================================
+export interface CheckCondition {
+  call: string;
+  args?: Record<string, unknown>;
+}
+
+export interface CheckItem {
+  condition?: CheckCondition;
+  call?: string;
+  args?: Record<string, unknown>;
+  message: string;
+}
 
 export interface ButtonComponent extends BaseComponent {
-  type: 'Button';
-  label: BoundValue | string;
-  action: string; // Action ID to trigger
-  variant?: 'primary' | 'secondary' | 'outline' | 'text';
+  component: 'Button';
+  label?: BoundValue | string;
+  action: any; // Action to trigger
+  variant?: 'primary' | 'default' | 'borderless';
   disabled?: BoundValue | boolean;
+  checks?: CheckItem[];
+  child?: string;
 }
 
 export interface TextFieldComponent extends BaseComponent {
-  type: 'TextField';
+  textStyle: Record<string, string | number | BoundValue> | undefined;
+  component: 'TextField';
   value: BoundValue | string;
   placeholder?: BoundValue | string;
+  required?: boolean;
   label?: BoundValue | string;
   onChangeAction?: string;
   multiline?: boolean;
@@ -156,15 +178,15 @@ export interface TextFieldComponent extends BaseComponent {
 }
 
 export interface CheckboxComponent extends BaseComponent {
-  type: 'Checkbox';
-  checked: BoundValue | boolean;
+  component: 'CheckBox';
+  value: BoundValue | boolean;
   label?: BoundValue | string;
   disabled?: BoundValue | boolean;
   onChangeAction?: string;
 }
 
 export interface SliderComponent extends BaseComponent {
-  type: 'Slider';
+  component: 'Slider';
   value: BoundValue | number;
   min?: number;
   max?: number;
@@ -174,21 +196,36 @@ export interface SliderComponent extends BaseComponent {
 }
 
 export interface DateTimeInputComponent extends BaseComponent {
-  type: 'DateTimeInput';
+  component: 'DateTimeInput';
   value: BoundValue | string;
+  required?: BoundValue | boolean;
   label?: BoundValue | string;
-  enableDate?: boolean;
-  enableTime?: boolean;
+  enableDate?: BoundValue | boolean;
+  enableTime?: BoundValue | boolean;
+  min?: BoundValue | string;
+  max?: BoundValue | string;
   onChangeAction?: string;
 }
 
-export interface MultipleChoiceComponent extends BaseComponent {
-  type: 'MultipleChoice';
+export interface ChoicePickerComponent extends BaseComponent {
+  component: 'ChoicePicker';
   options: Array<{ value: string; label: BoundValue | string }>;
-  selections: BoundValue | string;
+  value: BoundValue | string;
+  required?: boolean;
   label?: BoundValue | string;
   placeholder?: string;
   onChangeAction?: string;
+  variant?: 'multipleSelection' | 'mutuallyExclusive';
+  filterable?: boolean;
+}
+
+export interface SelectPersonComponent extends BaseComponent {
+  component: 'SelectPerson';
+  value: BoundValue | string;
+  required?: boolean;
+  label?: BoundValue | string;
+  placeholder?: string;
+  max?: number;
 }
 
 // =============================================================================
@@ -196,15 +233,15 @@ export interface MultipleChoiceComponent extends BaseComponent {
 // =============================================================================
 
 export interface ModalComponent extends BaseComponent {
-  type: 'Modal';
-  entryPoint: string; // Component ID for trigger
+  component: 'Modal';
+  trigger: string; // Component ID for trigger
   content: string; // Component ID for modal content
   onDismissAction?: string;
 }
 
 export interface TabsComponent extends BaseComponent {
-  type: 'Tabs';
-  tabs: Array<{ id: string; label: BoundValue | string; content: string }>;
+  component: 'Tabs';
+  tabs: Array<{ id: string; title: BoundValue | string; child: string }>;
   selectedIndex?: BoundValue | number;
   onChangeAction?: string;
 }
@@ -229,7 +266,8 @@ export type A2UIComponent =
   | CheckboxComponent
   | SliderComponent
   | DateTimeInputComponent
-  | MultipleChoiceComponent
+  | ChoicePickerComponent
+  | SelectPersonComponent
   | ModalComponent
   | TabsComponent;
 
@@ -238,10 +276,11 @@ export type A2UIComponent =
 // =============================================================================
 
 export interface ActionPayload {
-  actionId: string;
+  name: string;
   surfaceId: string;
-  componentId: string;
-  data?: Record<string, unknown>;
+  sourceComponentId: string;
+  timestamp: string;
+  context: Record<string, unknown>;
 }
 
 // =============================================================================
@@ -259,20 +298,19 @@ export interface CustomComponentProps {
 // A2UI Messages (JSONL Protocol)
 // =============================================================================
 
-export interface BeginRenderingMessage {
-  type: 'beginRendering';
+export interface CreateSurfaceMessage {
+  type: 'createSurface';
   surfaceId: string;
-  rootId: string;
 }
 
-export interface SurfaceUpdateMessage {
-  type: 'surfaceUpdate';
+export interface UpdateComponentsMessage {
+  type: 'updateComponents';
   surfaceId: string;
   components: A2UIComponent[];
 }
 
-export interface DataModelUpdateMessage {
-  type: 'dataModelUpdate';
+export interface UpdateDataModelMessage {
+  type: 'updateDataModel';
   surfaceId: string;
   path: string[];
   value: unknown;
@@ -291,9 +329,9 @@ export interface ErrorMessage {
 }
 
 export type A2UIMessage =
-  | BeginRenderingMessage
-  | SurfaceUpdateMessage
-  | DataModelUpdateMessage
+  | CreateSurfaceMessage
+  | UpdateComponentsMessage
+  | UpdateDataModelMessage
   | DeleteSurfaceMessage
   | ErrorMessage;
 
@@ -309,7 +347,6 @@ export interface CapabilityReport {
 
 export interface Surface {
   id: string;
-  rootId: string;
   components: Map<string, A2UIComponent>;
   dataModel: Record<string, unknown>;
 }
@@ -322,7 +359,6 @@ export interface A2UIRendererProps {
   /** The A2UI specification to render */
   spec?: {
     surfaceId: string;
-    rootId: string;
     components: A2UIComponent[];
     dataModel?: Record<string, unknown>;
   };
@@ -338,4 +374,7 @@ export interface A2UIRendererProps {
 
   /** Error component to show on render errors */
   errorComponent?: React.ComponentType<{ error: Error }>;
+
+  /** Language to use for rendering */
+  locale?: string;
 }

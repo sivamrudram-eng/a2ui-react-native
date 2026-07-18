@@ -12,20 +12,19 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native';
-import type { TabsComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
+import type { TabsComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
 
 interface TabItem {
   id: string;
-  label: BoundValue | string;
-  content: string;
+  title: BoundValue | string;
+  child: string;
 }
 
 export interface A2UITabsProps {
   component: TabsComponent;
   dataModel: Record<string, unknown>;
   surfaceId: string;
-  onAction?: (payload: ActionPayload) => void;
   renderChild: (childId: string) => React.ReactNode;
 }
 
@@ -33,7 +32,6 @@ export const A2UITabs: React.FC<A2UITabsProps> = ({
   component,
   dataModel,
   surfaceId,
-  onAction,
   renderChild,
 }) => {
   // Resolve initial selected index
@@ -56,15 +54,7 @@ export const A2UITabs: React.FC<A2UITabsProps> = ({
   // Handle tab change
   const handleTabChange = useCallback((index: number) => {
     setSelectedIndex(index);
-    if (onAction && component.onChangeAction) {
-      onAction({
-        actionId: component.onChangeAction,
-        surfaceId,
-        componentId: component.id,
-        data: { selectedIndex: index },
-      });
-    }
-  }, [onAction, component.onChangeAction, component.id, surfaceId]);
+  }, [component.onChangeAction, component.id, surfaceId]);
 
   // Resolve visibility
   const visible = component.visible !== undefined
@@ -94,9 +84,9 @@ export const A2UITabs: React.FC<A2UITabsProps> = ({
         contentContainerStyle={styles.tabBarContent}
       >
         {tabItems.map((tab: TabItem, index: number) => {
-          const label = typeof tab.label === 'object'
-            ? resolveValue(tab.label, dataModel)
-            : tab.label;
+          const label = typeof tab.title === 'object'
+            ? resolveValue(tab.title, dataModel)
+            : tab.title;
           const isSelected = index === selectedIndex;
 
           return (
@@ -129,7 +119,7 @@ export const A2UITabs: React.FC<A2UITabsProps> = ({
 
       {/* Tab content */}
       <View style={styles.content}>
-        {tabItems[selectedIndex]?.content && renderChild(tabItems[selectedIndex].content)}
+        {tabItems[selectedIndex]?.child && renderChild(tabItems[selectedIndex].child)}
       </View>
     </View>
   );
@@ -157,7 +147,7 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: 'bold',
     color: '#666',
   },
   tabTextSelected: {

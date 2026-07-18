@@ -63,7 +63,7 @@ export function useA2UIStream(options: UseA2UIStreamOptions): UseA2UIStreamResul
   // Handle incoming message
   const handleMessage = useCallback((message: A2UIMessage) => {
     switch (message.type) {
-      case 'beginRendering':
+      case 'createSurface':
         // Initialize new surface
         componentsMapRef.current.clear();
         dataModelRef.current = {};
@@ -75,7 +75,7 @@ export function useA2UIStream(options: UseA2UIStreamOptions): UseA2UIStreamResul
         });
         break;
 
-      case 'surfaceUpdate':
+      case 'updateComponents':
         // Add/update components
         for (const component of message.components) {
           componentsMapRef.current.set(component.id, component);
@@ -89,7 +89,7 @@ export function useA2UIStream(options: UseA2UIStreamOptions): UseA2UIStreamResul
         });
         break;
 
-      case 'dataModelUpdate':
+      case 'updateDataModel':
         // Update data model at path
         setValueAtPath(dataModelRef.current, message.path, message.value);
         setSpec(prev => {

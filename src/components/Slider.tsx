@@ -13,8 +13,9 @@ import {
   PanResponder,
   LayoutChangeEvent,
 } from 'react-native';
-import type { SliderComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
-import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import type { SliderComponent, ActionPayload, BoundValue, PathBoundValue } from '../types/a2ui-types';
+import { resolveValue, resolveStyleValues, isPathBoundValue, setValueAtPath, parsePath } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UISliderProps {
   component: SliderComponent;
@@ -37,6 +38,7 @@ export const A2UISlider: React.FC<A2UISliderProps> = ({
   const initialValue = resolveValue(component.value, dataModel);
   const [value, setValue] = useState(Number(initialValue) || minValue);
   const [trackWidth, setTrackWidth] = useState(0);
+  const trackWidthRef = useRef(0);
 
   // Update local state when dataModel changes
   useEffect(() => {
@@ -58,15 +60,30 @@ export const A2UISlider: React.FC<A2UISliderProps> = ({
     const roundedValue = Math.round(clampedValue * 100) / 100;
     setValue(roundedValue);
 
+    if (isPathBoundValue(component.value)) {
+      const boundValue = component.value as PathBoundValue;
+      setValueAtPath(dataModel, parsePath(boundValue.path), newValue);
+    }
     if (onAction && component.onChangeAction) {
       onAction({
-        actionId: component.onChangeAction,
+        name: component.onChangeAction,
         surfaceId,
-        componentId: component.id,
-        data: { value: roundedValue },
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: { value: newValue },
       });
     }
   }, [minValue, maxValue, onAction, component.onChangeAction, component.id, surfaceId]);
+
+  // Handle layout to get track width
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
+    const width = event.nativeEvent.layout.width;
+    setTrackWidth(width);
+    trackWidthRef.current = width;
+  }, []);
+
+
+  const startXRef = useRef(0);
 
   // Pan responder for touch handling
   const panResponder = useRef(
@@ -74,24 +91,26 @@ export const A2UISlider: React.FC<A2UISliderProps> = ({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: (evt) => {
-        const x = evt.nativeEvent.locationX;
-        const percentage = Math.max(0, Math.min(1, x / trackWidth));
-        const newValue = minValue + percentage * (maxValue - minValue);
-        handleValueChange(newValue);
+        startXRef.current = evt.nativeEvent.locationX;
+
+        const currentTrackWidth = trackWidthRef.current;
+        if (currentTrackWidth > 0) {
+          const percentage = Math.max(0, Math.min(1, startXRef.current / currentTrackWidth));
+          const newValue = minValue + percentage * (maxValue - minValue);
+          handleValueChange(newValue);
+        }
       },
-      onPanResponderMove: (evt) => {
-        const x = evt.nativeEvent.locationX;
-        const percentage = Math.max(0, Math.min(1, x / trackWidth));
-        const newValue = minValue + percentage * (maxValue - minValue);
-        handleValueChange(newValue);
+      onPanResponderMove: (evt, gestureState) => {
+        const currentTrackWidth = trackWidthRef.current;
+        if (currentTrackWidth > 0) {
+          const currentX = startXRef.current + gestureState.dx;
+          const percentage = Math.max(0, Math.min(1, currentX / currentTrackWidth));
+          const newValue = minValue + percentage * (maxValue - minValue);
+          handleValueChange(newValue);
+        }
       },
     })
   ).current;
-
-  // Handle layout to get track width
-  const handleLayout = useCallback((event: LayoutChangeEvent) => {
-    setTrackWidth(event.nativeEvent.layout.width);
-  }, []);
 
   // Resolve visibility
   const visible = component.visible !== undefined
@@ -145,17 +164,17 @@ export const A2UISlider: React.FC<A2UISliderProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    paddingVertical: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   labelContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: EXTERNAL_MARGIN_VERTICAL,
   },
   label: {
     fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
+    color: '#13161A',
   },
   valueLabel: {
     fontSize: 14,

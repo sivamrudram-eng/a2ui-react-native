@@ -1,5 +1,5 @@
 /**
- * A2UI Checkbox Component
+ * A2UI CheckBox Component
  *
  * Boolean input with label.
  */
@@ -11,8 +11,9 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
-import type { CheckboxComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
-import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import type { CheckboxComponent, ActionPayload, BoundValue, PathBoundValue } from '../types/a2ui-types';
+import { resolveValue, resolveStyleValues, setValueAtPath, isPathBoundValue, parsePath } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UICheckboxProps {
   component: CheckboxComponent;
@@ -28,27 +29,32 @@ export const A2UICheckbox: React.FC<A2UICheckboxProps> = ({
   onAction,
 }) => {
   // Resolve initial value
-  const initialValue = resolveValue(component.checked, dataModel);
+  const initialValue = resolveValue(component.value, dataModel);
   const [checked, setChecked] = useState(Boolean(initialValue));
 
   // Update local state when dataModel changes
   useEffect(() => {
-    const newValue = resolveValue(component.checked, dataModel);
+    const newValue = resolveValue(component.value, dataModel);
     setChecked(Boolean(newValue));
-  }, [component.checked, dataModel]);
+  }, [component.value, dataModel]);
 
   // Handle toggle - must be before any early returns
   const handleToggle = useCallback(() => {
     const newValue = !checked;
     setChecked(newValue);
 
-    if (onAction && component.onChangeAction) {
-      onAction({
-        actionId: component.onChangeAction,
-        surfaceId,
-        componentId: component.id,
-        data: { value: newValue },
-      });
+    if (isPathBoundValue(component.value)) {
+      const boundValue = component.value as PathBoundValue;
+      setValueAtPath(dataModel, parsePath(boundValue.path), newValue);
+      if (onAction && component.onChangeAction) {
+          onAction({
+            name: component.onChangeAction,
+            surfaceId,
+            sourceComponentId: component.id,
+            timestamp: new Date().toISOString(),
+            context: { value: newValue },
+          });
+      }
     }
   }, [checked, onAction, component.onChangeAction, component.id, surfaceId]);
 
@@ -102,7 +108,8 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   disabled: {
     opacity: 0.5,

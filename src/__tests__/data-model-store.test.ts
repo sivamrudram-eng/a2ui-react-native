@@ -3,58 +3,28 @@
  */
 
 import {
-  isBoundValue,
-  isLiteralBoundValue,
   isPathBoundValue,
   getValueAtPath,
   setValueAtPath,
   resolveBoundValue,
   resolveValue,
   resolveStyleValues,
-  createRelativeDataContext,
   cloneDataModel,
+  formatString,
+  resolveFunctionCall,
 } from '../state/data-model-store';
 
 describe('BoundValue type guards', () => {
-  describe('isBoundValue', () => {
-    it('should return true for literal BoundValue', () => {
-      expect(isBoundValue({ type: 'literal', value: 'hello' })).toBe(true);
-      expect(isBoundValue({ type: 'literal', value: 42 })).toBe(true);
-      expect(isBoundValue({ type: 'literal', value: true })).toBe(true);
-      expect(isBoundValue({ type: 'literal', value: null })).toBe(true);
-    });
-
-    it('should return true for path BoundValue', () => {
-      expect(isBoundValue({ type: 'path', path: ['user'] })).toBe(true);
-      expect(isBoundValue({ type: 'path', path: ['user', 'name'] })).toBe(true);
-    });
-
-    it('should return false for non-BoundValue objects', () => {
-      expect(isBoundValue({ type: 'unknown' })).toBe(false);
-      expect(isBoundValue({ value: 'hello' })).toBe(false);
-      expect(isBoundValue({})).toBe(false);
-    });
-
-    it('should return false for primitives', () => {
-      expect(isBoundValue('hello')).toBe(false);
-      expect(isBoundValue(42)).toBe(false);
-      expect(isBoundValue(true)).toBe(false);
-      expect(isBoundValue(null)).toBe(false);
-      expect(isBoundValue(undefined)).toBe(false);
-    });
-  });
-
-  describe('isLiteralBoundValue', () => {
-    it('should return true only for literal type', () => {
-      expect(isLiteralBoundValue({ type: 'literal', value: 'hello' })).toBe(true);
-      expect(isLiteralBoundValue({ type: 'path', path: ['user'] })).toBe(false);
-    });
-  });
-
   describe('isPathBoundValue', () => {
     it('should return true only for path type', () => {
-      expect(isPathBoundValue({ type: 'path', path: ['user'] })).toBe(true);
-      expect(isPathBoundValue({ type: 'literal', value: 'hello' })).toBe(false);
+      expect(isPathBoundValue({ path: '/user' })).toBe(true);
+      expect(isPathBoundValue({ path: '/user/name' })).toBe(true);
+      expect(isPathBoundValue({ path: 'user' })).toBe(true);
+    });
+
+    it('should return false for non-path objects', () => {
+      expect(isPathBoundValue({ call: 'formatString' })).toBe(false);
+      expect(isPathBoundValue({ value: 'hello' })).toBe(false);
     });
   });
 });
@@ -152,26 +122,19 @@ describe('setValueAtPath', () => {
 });
 
 describe('resolveBoundValue', () => {
-  it('should resolve literal values', () => {
-    const data = {};
-    expect(resolveBoundValue({ type: 'literal', value: 'hello' }, data)).toBe('hello');
-    expect(resolveBoundValue({ type: 'literal', value: 42 }, data)).toBe(42);
-    expect(resolveBoundValue({ type: 'literal', value: true }, data)).toBe(true);
-    expect(resolveBoundValue({ type: 'literal', value: null }, data)).toBe(null);
-  });
-
   it('should resolve path values', () => {
     const data = {
       user: { name: 'John' },
       count: 5,
     };
-    expect(resolveBoundValue({ type: 'path', path: ['user', 'name'] }, data)).toBe('John');
-    expect(resolveBoundValue({ type: 'path', path: ['count'] }, data)).toBe(5);
+    expect(resolveBoundValue({ path: '/user/name' }, data)).toBe('John');
+    expect(resolveBoundValue({ path: '/count' }, data)).toBe(5);
+    expect(resolveBoundValue({ path: 'user/name' }, data)).toBe('John');
   });
 
   it('should return undefined for missing paths', () => {
     const data = { name: 'John' };
-    expect(resolveBoundValue({ type: 'path', path: ['missing'] }, data)).toBeUndefined();
+    expect(resolveBoundValue({ path: '/missing' }, data)).toBeUndefined();
   });
 });
 
@@ -186,8 +149,7 @@ describe('resolveValue', () => {
 
   it('should resolve BoundValue objects', () => {
     const data = { color: 'blue' };
-    expect(resolveValue({ type: 'literal', value: 'red' }, data)).toBe('red');
-    expect(resolveValue({ type: 'path', path: ['color'] }, data)).toBe('blue');
+    expect(resolveValue({ path: '/color' }, data)).toBe('blue');
   });
 
   it('should handle mixed usage', () => {
@@ -197,7 +159,7 @@ describe('resolveValue', () => {
     expect(resolveValue('Submit', data)).toBe('Submit');
 
     // Dynamic value
-    expect(resolveValue({ type: 'path', path: ['dynamicLabel'] }, data)).toBe('Click Me');
+    expect(resolveValue({ path: '/dynamicLabel' }, data)).toBe('Click Me');
   });
 });
 
@@ -205,8 +167,8 @@ describe('resolveStyleValues', () => {
   it('should resolve all values in a style object', () => {
     const data = { primaryColor: '#007bff', spacing: 16 };
     const style = {
-      backgroundColor: { type: 'path' as const, path: ['primaryColor'] },
-      padding: { type: 'path' as const, path: ['spacing'] },
+      backgroundColor: { path: '/primaryColor' },
+      padding: { path: '/spacing' },
       margin: 8,
     };
 
@@ -235,34 +197,77 @@ describe('resolveStyleValues', () => {
   });
 });
 
-describe('createRelativeDataContext', () => {
-  it('should merge parent data with item data', () => {
-    const parentData = { theme: 'dark', user: 'John' };
-    const itemData = { name: 'Item 1', price: 10 };
-
-    const context = createRelativeDataContext(parentData, itemData, 'item');
-
-    expect(context).toEqual({
-      theme: 'dark',
-      user: 'John',
-      item: { name: 'Item 1', price: 10 },
-    });
+describe('formatString', () => {
+  it('should return string as-is when no interpolation', () => {
+    const data = { name: 'John' };
+    expect(formatString('Hello World', data)).toBe('Hello World');
+    expect(formatString('', data)).toBe('');
+    expect(formatString('Plain text with $ symbol', data)).toBe('Plain text with $ symbol');
   });
 
-  it('should use $item as default key', () => {
-    const parentData = { theme: 'dark' };
-    const itemData = { name: 'Item 1' };
-
-    const context = createRelativeDataContext(parentData, itemData);
-
-    expect(context.$item).toEqual({ name: 'Item 1' });
+  it('should resolve single path interpolation', () => {
+    const data = { user: { name: 'Alice' } };
+    expect(formatString('Hello ${/user/name}', data)).toBe('Hello Alice');
+    expect(formatString('${user/name}', data)).toBe('Alice');
   });
 
-  it('should handle primitive item data', () => {
-    const parentData = { items: [1, 2, 3] };
-    const context = createRelativeDataContext(parentData, 'stringItem', 'current');
+  it('should resolve multiple path interpolations', () => {
+    const data = { firstName: 'John', lastName: 'Doe', appName: 'MyApp' };
+    expect(formatString('${firstName} ${lastName}', data)).toBe('John Doe');
+    expect(formatString('Welcome ${firstName} to ${appName}', data)).toBe('Welcome John to MyApp');
+  });
 
-    expect(context.current).toBe('stringItem');
+  it('should handle missing paths gracefully', () => {
+    const data = { name: 'John' };
+    expect(formatString('Hello ${/missing}', data)).toBe('Hello ');
+    expect(formatString('${/user/name}', data)).toBe('');
+  });
+
+  it('should handle escaped dollar signs', () => {
+    const data = { name: 'John' };
+    expect(formatString('Price: \\${100}', data)).toBe('Price: ${100}');
+    expect(formatString('\\${name} ${name}', data)).toBe('${name} John');
+  });
+
+  it('should handle mixed text and interpolations', () => {
+    const data = { product: 'Coffee', price: 5 };
+    expect(formatString('A cup of ${product} costs $${price}', data)).toBe('A cup of Coffee costs $5');
+  });
+
+  it('should handle nested paths', () => {
+    const data = {
+      user: {
+        profile: {
+          name: 'Bob',
+          address: {
+            city: 'NYC',
+          },
+        },
+      },
+    };
+    expect(formatString('${/user/profile/name} lives in ${/user/profile/address/city}', data)).toBe('Bob lives in NYC');
+  });
+});
+
+describe('resolveFunctionCall', () => {
+  it('should resolve formatString function call', () => {
+    const data = { name: 'Alice' };
+    expect(resolveFunctionCall({ call: 'formatString', args: { value: 'Hello ${name}' } }, data)).toBe('Hello Alice');
+  });
+
+  it('should return string value when formatString arg is not a string', () => {
+    const data = {};
+    expect(resolveFunctionCall({ call: 'formatString', args: { value: 42 } }, data)).toBe('42');
+  });
+
+  it('should return empty string for formatString with undefined value', () => {
+    const data = {};
+    expect(resolveFunctionCall({ call: 'formatString' }, data)).toBe('');
+  });
+
+  it('should return undefined for unsupported function call', () => {
+    const data = {};
+    expect(resolveFunctionCall({ call: 'unknownFunction' }, data)).toBeUndefined();
   });
 });
 

@@ -21,7 +21,7 @@ export interface A2UIModalProps {
   dataModel: Record<string, unknown>;
   surfaceId: string;
   onAction?: (payload: ActionPayload) => void;
-  renderChild: (childId: string) => React.ReactNode;
+  renderChild: (childId: string, onChildPress?: () => void) => React.ReactNode;
 }
 
 export const A2UIModal: React.FC<A2UIModalProps> = ({
@@ -43,9 +43,11 @@ export const A2UIModal: React.FC<A2UIModalProps> = ({
     setVisible(false);
     if (onAction && component.onDismissAction) {
       onAction({
-        actionId: component.onDismissAction,
+        name: component.onDismissAction,
         surfaceId,
-        componentId: component.id,
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: {},
       });
     }
   }, [onAction, component.onDismissAction, component.id, surfaceId]);
@@ -74,7 +76,7 @@ export const A2UIModal: React.FC<A2UIModalProps> = ({
     <>
       {/* Entry point - what user clicks to open modal */}
       <TouchableOpacity onPress={handleOpen} activeOpacity={0.7}>
-        {component.entryPoint && renderChild(component.entryPoint)}
+        {component.trigger && renderChild(component.trigger, handleOpen)}
       </TouchableOpacity>
 
       {/* Modal */}

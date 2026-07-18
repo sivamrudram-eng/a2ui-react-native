@@ -23,7 +23,7 @@ import type {
   CheckboxComponent,
   SliderComponent,
   DateTimeInputComponent,
-  MultipleChoiceComponent,
+  ChoicePickerComponent,
   IconComponent,
   DividerComponent,
   VideoComponent,
@@ -39,10 +39,10 @@ import { A2UIList } from '../components/List';
 import { A2UITextField } from '../components/TextField';
 import { A2UIModal } from '../components/Modal';
 import { A2UITabs } from '../components/Tabs';
-import { A2UICheckbox } from '../components/Checkbox';
+import { A2UICheckbox } from '../components/CheckBox';
 import { A2UISlider } from '../components/Slider';
 import { A2UIDateTimeInput } from '../components/DateTimeInput';
-import { A2UIMultipleChoice } from '../components/MultipleChoice';
+import { A2UIChoicePicker } from '../components/ChoicePicker';
 import { A2UIIcon } from '../components/Icon';
 import { A2UIDivider } from '../components/Divider';
 import { A2UIVideo } from '../components/Video';
@@ -50,6 +50,10 @@ import { A2UIAudioPlayer } from '../components/AudioPlayer';
 
 interface ComponentLookup {
   [id: string]: A2UIComponent;
+}
+
+function isTemplated(children: any): boolean {
+  return typeof children === 'object' && children !== null && !Array.isArray(children);
 }
 
 export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
@@ -80,12 +84,152 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
   // Get surface ID
   const surfaceId = spec?.surfaceId ?? 'default';
 
+  // Render children if component has them
+  const renderChildren = (children: any[], itemDataModel?: Record<string, unknown>) => {
+    if (!children || children.length === 0) {
+      return null;
+    }
+
+    return children.map((childId, index) =>
+      renderComponent(childId, index, itemDataModel)
+    );
+  };
+
+
+  const renderList = useCallback((
+    listComponent: ListComponent,
+    dataModel: Record<string, unknown>,
+    key: string | number | undefined,
+    itemKeyPrefix?: string
+  ): React.ReactNode => {
+    const templateId = (listComponent.children as any).componentId;
+    return (
+      <A2UIList
+        key={key ?? listComponent.id}
+        component={listComponent}
+        dataModel={dataModel}
+        surfaceId={surfaceId}
+        onAction={onAction}
+        renderItem={(_itemData: unknown, index: number) => {
+          if (templateId) {
+            const templateComponent = componentLookup[templateId];
+            if (templateComponent) {
+              return renderComponentWithDataModel(
+                templateComponent,
+                _itemData,
+                `${itemKeyPrefix ?? 'item'}-${index}`
+              );
+            }
+          }
+          return null;
+        }}
+      />
+    );
+  }, [surfaceId, onAction, componentLookup]);
+
+  const renderRow = useCallback((
+    rowComponent: RowComponent,
+    dataModel: Record<string, unknown>,
+    key: string | number | undefined,
+    children: any[]
+  ): React.ReactNode => {
+    return (
+      <A2UIRow
+        key={key ?? rowComponent.id}
+        component={rowComponent}
+        dataModel={dataModel}
+      >
+        {renderChildren(children, dataModel)}
+      </A2UIRow>
+    );
+  }, []);
+
+  const renderColumn = useCallback((
+    columnComponent: ColumnComponent,
+    dataModel: Record<string, unknown>,
+    key: string | number | undefined,
+    children: any[]
+  ): React.ReactNode => {
+    return (
+      <A2UIColumn
+        key={key ?? columnComponent.id}
+        component={columnComponent}
+        dataModel={dataModel}
+      >
+        {renderChildren(children, dataModel)}
+      </A2UIColumn>
+    );
+  }, []);
+
+  const renderListComponent = useCallback((
+    listComponent: ListComponent,
+    key: string | number | undefined,
+    itemDataModel?: Record<string, unknown>
+  ): React.ReactNode => {
+    const currentDataModel = itemDataModel ?? dataModel;
+    if (isTemplated(listComponent.children)) {
+      return renderList(listComponent, currentDataModel, key);
+    }
+
+    if (listComponent.direction === 'horizontal') {
+      const rowComponent: RowComponent = {
+        ...listComponent,
+        component: 'Row',
+      } as RowComponent;
+      return renderRow(rowComponent, currentDataModel, key, listComponent.children);
+    } else {
+      const columnComponent: ColumnComponent = {
+        ...listComponent,
+        component: 'Column',
+      } as ColumnComponent;
+      return renderColumn(columnComponent, currentDataModel, key, listComponent.children);
+    }
+  }, [dataModel, componentLookup, renderList, renderRow, renderColumn]);
+
+  const renderRowComponent = useCallback((
+    rowComponent: RowComponent,
+    key: string | number | undefined,
+    itemDataModel?: Record<string, unknown>
+  ): React.ReactNode => {
+    const currentDataModel = itemDataModel ?? dataModel;
+    if (isTemplated(rowComponent.children)) {
+      const listComponent: ListComponent = {
+        ...rowComponent,
+        component: 'List',
+        direction: 'horizontal',
+        children: rowComponent.children,
+      } as ListComponent;
+      return renderList(listComponent, currentDataModel, key);
+    }
+    return renderRow(rowComponent, currentDataModel, key, rowComponent.children);
+  }, [dataModel, componentLookup, renderList, renderRow]);
+
+  const renderColumnComponent = useCallback((
+    columnComponent: ColumnComponent,
+    key: string | number | undefined,
+    itemDataModel?: Record<string, unknown>
+  ): React.ReactNode => {
+    const currentDataModel = itemDataModel ?? dataModel;
+    if (isTemplated(columnComponent.children)) {
+      const listComponent: ListComponent = {
+        ...columnComponent,
+        component: 'List',
+        direction: 'vertical',
+        children: columnComponent.children,
+      } as ListComponent;
+      return renderList(listComponent, currentDataModel, key);
+    }
+    return renderColumn(columnComponent, currentDataModel, key, columnComponent.children);
+  }, [dataModel, componentLookup, renderList, renderColumn]);
+
   // Render a single component
   const renderComponent = useCallback((
     componentId: string,
-    key?: string | number
+    key?: string | number,
+    itemDataModel?: Record<string, unknown>
   ): React.ReactNode => {
     const component = componentLookup[componentId];
+    const currentDataModel = itemDataModel ?? dataModel;
 
     if (!component) {
       console.warn(`[A2UI] Component not found: ${componentId}`);
@@ -93,38 +237,27 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
     }
 
     // Check for custom component override
-    const CustomComponent = customComponents[component.type];
+    const CustomComponent = customComponents[component.component];
     if (CustomComponent) {
       return (
         <CustomComponent
           key={key ?? component.id}
           component={component}
-          dataModel={dataModel}
+          dataModel={currentDataModel}
           surfaceId={surfaceId}
           onAction={onAction}
         />
       );
     }
 
-    // Render children if component has them
-    const renderChildren = () => {
-      if (!component.children || component.children.length === 0) {
-        return null;
-      }
-
-      return component.children.map((childId, index) =>
-        renderComponent(childId, index)
-      );
-    };
-
     // Render based on component type
-    switch (component.type) {
+    switch (component.component) {
       case 'Text':
         return (
           <A2UIText
             key={key ?? component.id}
             component={component as TextComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
           />
         );
 
@@ -133,9 +266,10 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UIButton
             key={key ?? component.id}
             component={component as ButtonComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
+            renderChild={(childId: string) => renderComponent(childId, undefined, currentDataModel)}
           />
         );
 
@@ -144,68 +278,33 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UIImage
             key={key ?? component.id}
             component={component as ImageComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
           />
         );
 
-      case 'Row':
-        return (
-          <A2UIRow
-            key={key ?? component.id}
-            component={component as RowComponent}
-            dataModel={dataModel}
-          >
-            {renderChildren()}
-          </A2UIRow>
-        );
+      case 'Row': {
+        const rowComponent = component as RowComponent;
+        return renderRowComponent(rowComponent, key, currentDataModel);
+      }
 
-      case 'Column':
-        return (
-          <A2UIColumn
-            key={key ?? component.id}
-            component={component as ColumnComponent}
-            dataModel={dataModel}
-          >
-            {renderChildren()}
-          </A2UIColumn>
-        );
+      case 'Column': {
+        const columnComponent = component as ColumnComponent;
+        return renderColumnComponent(columnComponent, key, currentDataModel);
+      }
 
       case 'Card':
         return (
           <A2UICard
             key={key ?? component.id}
             component={component as CardComponent}
-            dataModel={dataModel}
-          >
-            {renderChildren()}
-          </A2UICard>
+            dataModel={currentDataModel}
+            renderChild={(childId: string) => renderComponent(childId, undefined, currentDataModel)}
+          />
         );
 
       case 'List': {
         const listComponent = component as ListComponent;
-        return (
-          <A2UIList
-            key={key ?? component.id}
-            component={listComponent}
-            dataModel={dataModel}
-            surfaceId={surfaceId}
-            onAction={onAction}
-            renderItem={(_itemData, index, itemDataModel) => {
-              // Render the item template with the item's data context
-              if (listComponent.itemTemplate) {
-                const templateComponent = componentLookup[listComponent.itemTemplate];
-                if (templateComponent) {
-                  return renderComponentWithDataModel(
-                    templateComponent,
-                    itemDataModel,
-                    `item-${index}`
-                  );
-                }
-              }
-              return null;
-            }}
-          />
-        );
+        return renderListComponent(listComponent, key, currentDataModel);
       }
 
       case 'TextField':
@@ -213,7 +312,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UITextField
             key={key ?? component.id}
             component={component as TextFieldComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
           />
@@ -225,10 +324,26 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UIModal
             key={key ?? component.id}
             component={modalComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
-            renderChild={(childId: string) => renderComponent(childId)}
+            renderChild={(trigger: string, onChildPress?: () => void) => {
+              const triggerComponent = componentLookup[trigger];
+              if (triggerComponent?.component === 'Button') {
+                return (
+                  <A2UIButton
+                    key={trigger}
+                    component={triggerComponent as ButtonComponent}
+                    dataModel={currentDataModel}
+                    surfaceId={surfaceId}
+                    onAction={onAction}
+                    renderChild={(childId: string) => renderComponent(childId, undefined, currentDataModel)}
+                    onButtonPress={onChildPress}
+                  />
+                );
+              }
+              return renderComponent(trigger, undefined, currentDataModel);
+            }}
           />
         );
       }
@@ -239,20 +354,20 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UITabs
             key={key ?? component.id}
             component={tabsComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
-            renderChild={(childId: string) => renderComponent(childId)}
+            renderChild={(childId: string) => renderComponent(childId, undefined, currentDataModel)}
           />
         );
       }
 
-      case 'Checkbox':
+      case 'CheckBox':
         return (
           <A2UICheckbox
             key={key ?? component.id}
             component={component as CheckboxComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
           />
@@ -263,7 +378,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UISlider
             key={key ?? component.id}
             component={component as SliderComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
           />
@@ -274,23 +389,22 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           <A2UIDateTimeInput
             key={key ?? component.id}
             component={component as DateTimeInputComponent}
-            dataModel={dataModel}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
           />
         );
 
-      case 'MultipleChoice':
+      case 'ChoicePicker':
         return (
-          <A2UIMultipleChoice
+          <A2UIChoicePicker
             key={key ?? component.id}
-            component={component as MultipleChoiceComponent}
-            dataModel={dataModel}
+            component={component as ChoicePickerComponent}
+            dataModel={currentDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
           />
         );
-
       case 'Icon':
         return (
           <A2UIIcon
@@ -332,12 +446,12 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
         );
 
       default: {
-        const unknownComponent = component as unknown as { type: string; id: string };
-        console.warn(`[A2UI] Unknown component type: ${unknownComponent.type}`);
+        const unknownComponent = component as unknown as { component: string; id: string };
+        console.warn(`[A2UI] Unknown component: ${unknownComponent.component}`);
         return (
           <View key={key ?? unknownComponent.id} style={styles.unknownComponent}>
             <Text style={styles.unknownText}>
-              Unknown: {unknownComponent.type}
+              Unknown: {unknownComponent.component}
             </Text>
           </View>
         );
@@ -352,7 +466,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
     key: string
   ): React.ReactNode => {
     // Check for custom component override
-    const CustomComponent = customComponents[component.type];
+    const CustomComponent = customComponents[component.component];
     if (CustomComponent) {
       return (
         <CustomComponent
@@ -366,7 +480,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
     }
 
     // Render based on type with item data model
-    switch (component.type) {
+    switch (component.component) {
       case 'Text':
         return (
           <A2UIText
@@ -384,6 +498,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
             dataModel={itemDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
+            renderChild={(childId: string) => renderComponent(childId)}
           />
         );
 
@@ -396,39 +511,15 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           />
         );
 
-      case 'Row':
-        return (
-          <A2UIRow
-            key={key}
-            component={component as RowComponent}
-            dataModel={itemDataModel}
-          >
-            {component.children?.map((childId, idx) => {
-              const child = componentLookup[childId];
-              if (child) {
-                return renderComponentWithDataModel(child, itemDataModel, `${key}-child-${idx}`);
-              }
-              return null;
-            })}
-          </A2UIRow>
-        );
+      case 'Row': {
+        const rowComponent = component as RowComponent;
+        return renderRowComponent(rowComponent, key, itemDataModel);
+      }
 
-      case 'Column':
-        return (
-          <A2UIColumn
-            key={key}
-            component={component as ColumnComponent}
-            dataModel={itemDataModel}
-          >
-            {component.children?.map((childId, idx) => {
-              const child = componentLookup[childId];
-              if (child) {
-                return renderComponentWithDataModel(child, itemDataModel, `${key}-child-${idx}`);
-              }
-              return null;
-            })}
-          </A2UIColumn>
-        );
+      case 'Column': {
+        const columnComponent = component as ColumnComponent;
+        return renderColumnComponent(columnComponent, key, itemDataModel);
+      }
 
       case 'Card':
         return (
@@ -436,15 +527,8 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
             key={key}
             component={component as CardComponent}
             dataModel={itemDataModel}
-          >
-            {component.children?.map((childId, idx) => {
-              const child = componentLookup[childId];
-              if (child) {
-                return renderComponentWithDataModel(child, itemDataModel, `${key}-child-${idx}`);
-              }
-              return null;
-            })}
-          </A2UICard>
+            renderChild={(childId: string) => renderComponent(childId, key, itemDataModel)}
+          />
         );
 
       case 'TextField':
@@ -458,7 +542,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           />
         );
 
-      case 'Checkbox':
+      case 'CheckBox':
         return (
           <A2UICheckbox
             key={key}
@@ -491,11 +575,11 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
           />
         );
 
-      case 'MultipleChoice':
+      case 'ChoicePicker':
         return (
-          <A2UIMultipleChoice
+          <A2UIChoicePicker
             key={key}
-            component={component as MultipleChoiceComponent}
+            component={component as ChoicePickerComponent}
             dataModel={itemDataModel}
             surfaceId={surfaceId}
             onAction={onAction}
@@ -561,13 +645,13 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
   }
 
   // Handle empty spec
-  if (!spec.rootId || Object.keys(componentLookup).length === 0) {
+  if (Object.keys(componentLookup).length === 0) {
     return null;
   }
 
   // Handle missing root component
-  if (!componentLookup[spec.rootId]) {
-    const error = new Error(`Root component not found: ${spec.rootId}`);
+  if (!componentLookup['root']) {
+    const error = new Error('Root component not found: root');
 
     if (ErrorComponent) {
       return <ErrorComponent error={error} />;
@@ -576,7 +660,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
     return (
       <View style={styles.errorContainer}>
         <Text style={styles.errorText}>
-          Error: Root component &quot;{spec.rootId}&quot; not found
+          Error: Root component &quot;root&quot; not found
         </Text>
       </View>
     );
@@ -585,7 +669,7 @@ export const A2UIRenderer: React.FC<A2UIRendererProps> = ({
   // Render the component tree starting from root
   return (
     <View style={styles.container}>
-      {renderComponent(spec.rootId)}
+      {renderComponent('root')}
     </View>
   );
 };

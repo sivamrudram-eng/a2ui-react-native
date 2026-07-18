@@ -28,7 +28,7 @@ export const A2UIDivider: React.FC<A2UIDividerProps> = ({
   }
 
   // Resolve orientation (default: horizontal)
-  const orientation = component.orientation ?? 'horizontal';
+  const orientation = component.axis ?? 'horizontal';
   const isVertical = orientation === 'vertical';
 
   // Resolve thickness

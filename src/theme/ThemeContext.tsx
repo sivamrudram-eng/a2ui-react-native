@@ -8,6 +8,9 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import type { TextStyle, ViewStyle } from 'react-native';
 
+export const EXTERNAL_MARGIN_VERTICAL = 2;
+export const EXTERNAL_MARGIN_HORIZONTAL = 4;
+
 // Color palette interface
 export interface ColorPalette {
   primary: string;
@@ -80,7 +83,7 @@ export interface ComponentStyles {
     error: TextStyle;
     focused: ViewStyle;
   };
-  Checkbox: {
+  CheckBox: {
     container: ViewStyle;
     box: ViewStyle;
     checked: ViewStyle;
@@ -227,7 +230,7 @@ export const lightTheme: A2UITheme = {
       container: {
         backgroundColor: '#FFFFFF',
         borderRadius: 12,
-        padding: 16,
+        padding: 12,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
@@ -264,7 +267,7 @@ export const lightTheme: A2UITheme = {
         borderWidth: 2,
       },
     },
-    Checkbox: {
+    CheckBox: {
       container: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -395,7 +398,7 @@ export const darkTheme: A2UITheme = {
       container: {
         backgroundColor: '#1C1C1E',
         borderRadius: 12,
-        padding: 16,
+        padding: 12,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.3,
@@ -433,7 +436,7 @@ export const darkTheme: A2UITheme = {
         borderWidth: 2,
       },
     },
-    Checkbox: {
+    CheckBox: {
       container: {
         flexDirection: 'row',
         alignItems: 'center',

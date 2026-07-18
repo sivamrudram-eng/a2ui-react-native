@@ -22,324 +22,452 @@ import {
 
 // Complete A2UI spec demonstrating all components
 const completeSpec = {
-  surfaceId: 'complete-demo',
-  rootId: 'root',
-  components: [
-    // Root column layout
-    {
-      id: 'root',
-      type: 'Column' as const,
-      children: [
-        'header',
-        'divider1',
-        'text-section',
-        'divider2',
-        'input-section',
-        'divider3',
-        'selection-section',
-        'divider4',
-        'media-section',
-        'divider5',
-        'interactive-section',
-      ],
-      style: { padding: 16 },
-    },
-
-    // Header
-    {
-      id: 'header',
-      type: 'Text' as const,
-      content: 'A2UI Component Showcase',
-      textStyle: {
-        fontSize: 28,
-        fontWeight: 'bold' as const,
-        color: '#1a1a1a',
-        textAlign: 'center' as const,
-      },
-    },
-
-    // Dividers
-    { id: 'divider1', type: 'Divider' as const, thickness: 1, color: '#e0e0e0' },
-    { id: 'divider2', type: 'Divider' as const, thickness: 1, color: '#e0e0e0' },
-    { id: 'divider3', type: 'Divider' as const, thickness: 1, color: '#e0e0e0' },
-    { id: 'divider4', type: 'Divider' as const, thickness: 1, color: '#e0e0e0' },
-    { id: 'divider5', type: 'Divider' as const, thickness: 1, color: '#e0e0e0' },
-
-    // Text Section
-    {
-      id: 'text-section',
-      type: 'Card' as const,
-      children: ['text-title', 'text-row'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'text-title',
-      type: 'Text' as const,
-      content: 'Text & Icons',
-      textStyle: { fontSize: 18, fontWeight: '600' as const },
-    },
-    {
-      id: 'text-row',
-      type: 'Row' as const,
-      children: ['icon-home', 'text-home', 'icon-settings', 'text-settings'],
-      style: { alignItems: 'center', marginTop: 8, gap: 8 },
-    },
-    { id: 'icon-home', type: 'Icon' as const, name: 'home', size: 24, color: '#007AFF' },
-    { id: 'text-home', type: 'Text' as const, content: 'Home' },
-    { id: 'icon-settings', type: 'Icon' as const, name: 'settings', size: 24, color: '#666' },
-    { id: 'text-settings', type: 'Text' as const, content: 'Settings' },
-
-    // Input Section
-    {
-      id: 'input-section',
-      type: 'Card' as const,
-      children: ['input-title', 'text-input', 'datetime-input'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'input-title',
-      type: 'Text' as const,
-      content: 'Input Components',
-      textStyle: { fontSize: 18, fontWeight: '600' as const },
-    },
-    {
-      id: 'text-input',
-      type: 'TextField' as const,
-      value: { type: 'path' as const, path: ['username'] },
-      placeholder: 'Enter your name',
-      label: 'Username',
-      onChangeAction: 'username_changed',
-    },
-    {
-      id: 'datetime-input',
-      type: 'DateTimeInput' as const,
-      value: { type: 'path' as const, path: ['selectedDate'] },
-      label: 'Select Date',
-      enableDate: true,
-      enableTime: false,
-      onChangeAction: 'date_changed',
-    },
-
-    // Selection Section
-    {
-      id: 'selection-section',
-      type: 'Card' as const,
-      children: ['selection-title', 'checkbox-row', 'slider-demo', 'dropdown-demo'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'selection-title',
-      type: 'Text' as const,
-      content: 'Selection Components',
-      textStyle: { fontSize: 18, fontWeight: '600' as const },
-    },
-    {
-      id: 'checkbox-row',
-      type: 'Column' as const,
-      children: ['checkbox1', 'checkbox2'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'checkbox1',
-      type: 'Checkbox' as const,
-      checked: { type: 'path' as const, path: ['notifications'] },
-      label: 'Enable notifications',
-      onChangeAction: 'toggle_notifications',
-    },
-    {
-      id: 'checkbox2',
-      type: 'Checkbox' as const,
-      checked: { type: 'path' as const, path: ['darkMode'] },
-      label: 'Dark mode',
-      onChangeAction: 'toggle_dark_mode',
-    },
-    {
-      id: 'slider-demo',
-      type: 'Column' as const,
-      children: ['slider-label', 'slider1'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'slider-label',
-      type: 'Text' as const,
-      content: 'Volume',
-      textStyle: { fontWeight: '500' as const },
-    },
-    {
-      id: 'slider1',
-      type: 'Slider' as const,
-      value: { type: 'path' as const, path: ['volume'] },
-      min: 0,
-      max: 100,
-      step: 1,
-      onChangeAction: 'volume_changed',
-    },
-    {
-      id: 'dropdown-demo',
-      type: 'MultipleChoice' as const,
-      selections: { type: 'path' as const, path: ['country'] },
-      label: 'Country',
-      placeholder: 'Select your country',
-      options: [
-        { value: 'us', label: 'United States' },
-        { value: 'uk', label: 'United Kingdom' },
-        { value: 'ca', label: 'Canada' },
-        { value: 'au', label: 'Australia' },
-      ],
-      onChangeAction: 'country_changed',
-    },
-
-    // Media Section
-    {
-      id: 'media-section',
-      type: 'Card' as const,
-      children: ['media-title', 'image-demo', 'video-demo', 'audio-demo'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'media-title',
-      type: 'Text' as const,
-      content: 'Media Components',
-      textStyle: { fontSize: 18, fontWeight: '600' as const },
-    },
-    {
-      id: 'image-demo',
-      type: 'Image' as const,
-      src: 'https://via.placeholder.com/300x150/007AFF/FFFFFF?text=A2UI+Image',
-      alt: 'Placeholder image',
-      style: { borderRadius: 8, marginVertical: 8 },
-    },
-    {
-      id: 'video-demo',
-      type: 'Video' as const,
-      url: 'https://example.com/sample-video.mp4',
-      poster: 'https://via.placeholder.com/300x169/333/FFF?text=Video',
-      onPlayAction: 'video_played',
-    },
-    {
-      id: 'audio-demo',
-      type: 'AudioPlayer' as const,
-      url: 'https://example.com/sample-audio.mp3',
-      title: 'Sample Audio Track',
-      onPlayAction: 'audio_played',
-    },
-
-    // Interactive Section
-    {
-      id: 'interactive-section',
-      type: 'Card' as const,
-      children: ['interactive-title', 'button-row', 'tabs-demo', 'modal-trigger'],
-      style: { marginVertical: 8 },
-    },
-    {
-      id: 'interactive-title',
-      type: 'Text' as const,
-      content: 'Interactive Components',
-      textStyle: { fontSize: 18, fontWeight: '600' as const },
-    },
-    {
-      id: 'button-row',
-      type: 'Row' as const,
-      children: ['btn-primary', 'btn-secondary', 'btn-outline'],
-      style: { justifyContent: 'space-around', marginVertical: 8, flexWrap: 'wrap', gap: 8 },
-    },
-    {
-      id: 'btn-primary',
-      type: 'Button' as const,
-      label: 'Primary',
-      action: 'primary_action',
-      variant: 'primary' as const,
-    },
-    {
-      id: 'btn-secondary',
-      type: 'Button' as const,
-      label: 'Secondary',
-      action: 'secondary_action',
-      variant: 'secondary' as const,
-    },
-    {
-      id: 'btn-outline',
-      type: 'Button' as const,
-      label: 'Outline',
-      action: 'outline_action',
-      variant: 'outline' as const,
-    },
-    {
-      id: 'tabs-demo',
-      type: 'Tabs' as const,
-      selectedIndex: { type: 'path' as const, path: ['activeTab'] },
-      tabs: [
-        { id: 'tab1', label: 'Overview', content: 'tab1-content' },
-        { id: 'tab2', label: 'Details', content: 'tab2-content' },
-        { id: 'tab3', label: 'Settings', content: 'tab3-content' },
-      ],
-      onChangeAction: 'tab_changed',
-    },
-    {
-      id: 'tab1-content',
-      type: 'Text' as const,
-      content: 'This is the Overview tab content.',
-    },
-    {
-      id: 'tab2-content',
-      type: 'Text' as const,
-      content: 'This is the Details tab with more information.',
-    },
-    {
-      id: 'tab3-content',
-      type: 'Text' as const,
-      content: 'Settings and configuration options go here.',
-    },
-    {
-      id: 'modal-trigger',
-      type: 'Modal' as const,
-      entryPoint: 'modal-btn',
-      content: 'modal-content',
-      onDismissAction: 'modal_dismissed',
-    },
-    {
-      id: 'modal-btn',
-      type: 'Button' as const,
-      label: 'Open Modal',
-      action: 'open_modal',
-      variant: 'outline' as const,
-    },
-    {
-      id: 'modal-content',
-      type: 'Column' as const,
-      children: ['modal-title', 'modal-body', 'modal-close'],
-      style: { padding: 20 },
-    },
-    {
-      id: 'modal-title',
-      type: 'Text' as const,
-      content: 'Modal Dialog',
-      textStyle: { fontSize: 20, fontWeight: '600' as const },
-    },
-    {
-      id: 'modal-body',
-      type: 'Text' as const,
-      content: 'This is a modal dialog rendered by A2UI. Tap outside or press the button to close.',
-      style: { marginVertical: 16 },
-    },
-    {
-      id: 'modal-close',
-      type: 'Button' as const,
-      label: 'Close',
-      action: 'close_modal',
-      variant: 'primary' as const,
-    },
-  ],
-  dataModel: {
-    username: '',
-    selectedDate: '',
-    notifications: true,
-    darkMode: false,
-    volume: 50,
-    country: '',
-    activeTab: 0,
-  },
-};
+        surfaceId: 'complete-demo',
+        components: [
+          {
+            id: 'root',
+            component: 'Column',
+            children: [
+              'header',
+              'divider1',
+              'text-section',
+              'text-row',
+              'divider2',
+              'input-section',
+              'divider3',
+              'selection-section',
+              'divider4',
+              'interactive-section',
+              'divider5',
+              'media-section',
+            ]
+          },
+          {
+            id: 'header',
+            component: 'Text',
+            text: 'A2UI Component Showcase',
+            textStyle: {
+              fontSize: 28,
+              fontWeight: 'bold',
+              color: '#1a1a1a',
+              textAlign: 'center',
+            },
+          },
+          {
+            id: 'divider1',
+            component: 'Divider',
+            thickness: 1,
+            color: '#e0e0e0'
+          },
+          {
+            id: 'divider2',
+            component: 'Divider',
+            thickness: 1,
+            color: '#e0e0e0'
+          },
+          {
+            id: 'divider3',
+            component: 'Divider',
+            thickness: 1,
+            color: '#e0e0e0'
+          },
+          {
+            id: 'divider4',
+            component: 'Divider',
+            thickness: 1,
+            color: '#e0e0e0'
+          },
+          {
+            id: 'divider5',
+            component: 'Divider',
+            thickness: 1,
+            color: '#e0e0e0'
+          },
+          {
+            id: 'text-section',
+            component: 'Card',
+            child: 'text-title',
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'text-title',
+            component: 'Text',
+            text: 'Text & Icons',
+            textStyle: {
+              fontSize: 18,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'text-row',
+            component: 'Row',
+            children: ['icon-home', 'text-home', 'icon-settings', 'text-settings'],
+            style: {
+              alignItems: 'center',
+              marginTop: 8,
+              gap: 8
+            },
+          },
+          {
+            id: 'icon-home',
+            component: 'Icon',
+            name: 'home',
+            size: 24,
+            color: '#007AFF'
+          },
+          {
+            id: 'text-home',
+            component: 'Text',
+            text: 'Home'
+          },
+          {
+            id: 'icon-settings',
+            component: 'Icon',
+            name: 'settings',
+            size: 24,
+            color: '#666'
+          },
+          {
+            id: 'text-settings',
+            component: 'Text',
+            text: 'Settings'
+          },
+          {
+            id: 'input-section',
+            component: 'Column',
+            children: ['input-title', 'text-input', 'datetime-input'],
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'input-title',
+            component: 'Text',
+            text: 'Input Components',
+            textStyle: {
+              fontSize: 18,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'text-input',
+            component: 'TextField',
+            value: {
+              path: '/username',
+            },
+            placeholder: 'Enter your name',
+            label: 'Username',
+            onChangeAction: 'username_changed',
+          },
+          {
+            id: 'datetime-input',
+            component: 'DateTimeInput',
+            value: {
+              path: '/selectedDate',
+            },
+            label: 'Select Date',
+            enableDate: true,
+            enableTime: false,
+            onChangeAction: 'date_changed',
+          },
+          {
+            id: 'selection-section',
+            component: 'Card',
+            child: 'selection-section-column',
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'selection-section-column',
+            component: 'Column',
+            children: ['selection-title', 'checkbox-row', 'slider-demo', 'dropdown-demo'],
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'selection-title',
+            component: 'Text',
+            text: 'Selection Components',
+            textStyle: {
+              fontSize: 18,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'checkbox-row',
+            component: 'Column',
+            children: ['checkbox1', 'checkbox2'],
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'checkbox1',
+            component: 'CheckBox',
+            value: {
+              path: '/notifications',
+            },
+            label: 'Enable notifications',
+            onChangeAction: 'toggle_notifications',
+          },
+          {
+            id: 'checkbox2',
+            component: 'CheckBox',
+            value: {
+              path: '/darkMode',
+            },
+            label: 'Dark mode',
+            onChangeAction: 'toggle_dark_mode',
+          },
+          {
+            id: 'slider-demo',
+            component: 'Column',
+            children: ['slider-label', 'slider1'],
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'slider-label',
+            component: 'Text',
+            text: 'Volume',
+            textStyle: {
+              fontWeight: '500'
+            },
+          },
+          {
+            id: 'slider1',
+            component: 'Slider',
+            value: {
+              type: 'path',
+              path: ['volume']
+            },
+            min: 0,
+            max: 100,
+            step: 1,
+            onChangeAction: 'volume_changed',
+          },
+          {
+            id: 'dropdown-demo',
+            component: 'ChoicePicker',
+            value: {
+              path: '/country',
+            },
+            label: 'Country',
+            placeholder: 'Select your country',
+            options: [{
+              value: 'us',
+              label: 'United States'
+            },
+            {
+              value: 'uk',
+              label: 'United Kingdom'
+            },
+            {
+              value: 'ca',
+              label: 'Canada'
+            },
+            {
+              value: 'au',
+              label: 'Australia'
+            },
+            ],
+            onChangeAction: 'country_changed',
+          },
+          {
+            id: 'media-section',
+            component: 'Card',
+            child: 'media-section-column',
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'media-section-column',
+            component: 'Column',
+            children: ['media-title', 'image-demo', 'video-demo', 'audio-demo'],
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'media-title',
+            component: 'Text',
+            text: 'Media Components',
+            textStyle: {
+              fontSize: 18,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'image-demo',
+            component: 'Image',
+            url: 'https://via.placeholder.com/300x150/007AFF/FFFFFF?text=A2UI+Image',
+            alt: 'Placeholder image',
+            style: {
+              borderRadius: 8,
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'video-demo',
+            component: 'Video',
+            url: 'https://example.com/sample-video.mp4',
+            poster: 'https://via.placeholder.com/300x169/333/FFF?text=Video',
+            onPlayAction: 'video_played',
+          },
+          {
+            id: 'audio-demo',
+            component: 'AudioPlayer',
+            url: 'https://example.com/sample-audio.mp3',
+            title: 'Sample Audio Track',
+            onPlayAction: 'audio_played',
+          },
+          {
+            id: 'interactive-section',
+            component: 'Card',
+            child: "interactive-section-column",
+            style: {
+              marginVertical: 8
+            },
+          },
+          {
+            id: 'interactive-section-column',
+            component: 'Column',
+            children: ['interactive-title', 'button-row', 'tabs-demo', 'modal-trigger'],
+          },
+          {
+            id: 'interactive-title',
+            component: 'Text',
+            text: 'Interactive Components',
+            textStyle: {
+              fontSize: 18,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'button-row',
+            component: 'Row',
+            children: ['btn-primary', 'btn-default', 'btn-borderless'],
+            justify: 'space-around',
+            style: {
+              marginVertical: 8,
+              gap: 8
+            },
+          },
+          {
+            id: 'btn-text',
+            component: 'Text',
+            text: 'btn-text',
+          },
+          {
+            id: 'btn-primary',
+            component: 'Button',
+            child: 'btn-text',
+            variant: 'primary',
+          },
+          {
+            id: 'btn-default',
+            component: 'Button',
+            child: 'btn-text',
+            variant: 'default',
+          },
+          {
+            id: 'btn-borderless',
+            component: 'Button',
+            child: 'btn-text',
+            variant: 'borderless',
+          },
+          {
+            id: 'tabs-demo',
+            component: 'Tabs',
+            tabs: [{
+              id: 'tab1',
+              title: 'Overview',
+              child: 'tab1-content'
+            },
+            {
+              id: 'tab2',
+              title: 'Details',
+              child: 'tab2-content'
+            },
+            {
+              id: 'tab3',
+              title: 'Settings',
+              child: 'tab3-content'
+            },
+            ],
+            onChangeAction: 'tab_changed',
+          },
+          {
+            id: 'tab1-content',
+            component: 'Text',
+            text: 'This is the Overview tab content.',
+          },
+          {
+            id: 'tab2-content',
+            component: 'Text',
+            text: 'This is the Details tab with more information.',
+          },
+          {
+            id: 'tab3-content',
+            component: 'Text',
+            text: 'Settings and configuration options go here.',
+          },
+          {
+            id: 'modal-trigger',
+            component: 'Modal',
+            trigger: 'modal-btn',
+            content: 'modal-content',
+          },
+          {
+            id: 'modal-btn',
+            component: 'Button',
+            child: 'btn-text',
+          },
+          {
+            id: 'modal-content',
+            component: 'Column',
+            children: ['modal-title', 'modal-body', 'modal-close'],
+          },
+          {
+            id: 'modal-title',
+            component: 'Text',
+            text: 'Modal Dialog',
+            textStyle: {
+              fontSize: 20,
+              fontWeight: '600'
+            },
+          },
+          {
+            id: 'modal-body',
+            component: 'Text',
+            text: 'This is a modal dialog rendered by A2UI. Tap outside or press the button to close.',
+            style: {
+              marginVertical: 16
+            },
+          },
+          {
+            id: 'modal-close',
+            component: 'Button',
+            label: 'Close',
+            child: 'btn-text',
+            variant: 'primary',
+          },
+        ],
+        dataModel: {
+          username: '',
+          selectedDate: '',
+          notifications: true,
+          darkMode: false,
+          volume: 50,
+          country: '',
+        },
+      };
 
 export default function CompleteDemo() {
   const [isDarkMode, setIsDarkMode] = useState(false);

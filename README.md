@@ -93,7 +93,7 @@ const StreamingApp = () => {
                       ▼
 ┌─────────────────────────────────────────────────────┐
 │              Message Dispatcher                      │
-│    (beginRendering, surfaceUpdate, etc.)            │
+│    (createSurface, updateComponents, etc.)            │
 └─────────────────────┬───────────────────────────────┘
                       │
                       ▼
@@ -120,9 +120,9 @@ This renderer follows the [A2UI Renderer Implementation Guide](https://a2ui.org/
 
 ### Message Types Handled
 
-- `beginRendering` - Start rendering a surface
-- `surfaceUpdate` - Update component definitions
-- `dataModelUpdate` - Update data bindings
+- `createSurface` - Start rendering a surface
+- `updateComponents` - Update component definitions
+- `updateDataModel` - Update data bindings
 - `deleteSurface` - Remove a rendering surface
 
 ## Roadmap
@@ -136,7 +136,7 @@ This renderer follows the [A2UI Renderer Implementation Guide](https://a2ui.org/
 
 ### v0.2.0
 - [ ] Modal, Tabs, Slider
-- [ ] DateTimeInput, Checkbox, MultipleChoice
+- [ ] DateTimeInput, CheckBox, ChoicePicker
 - [ ] Enhanced data binding
 
 ### v0.3.0

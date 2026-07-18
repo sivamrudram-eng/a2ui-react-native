@@ -34,8 +34,8 @@ export type { A2UIModalProps } from './Modal';
 export { A2UITabs } from './Tabs';
 export type { A2UITabsProps } from './Tabs';
 
-export { A2UICheckbox } from './Checkbox';
-export type { A2UICheckboxProps } from './Checkbox';
+export { A2UICheckbox } from './CheckBox';
+export type { A2UICheckboxProps } from './CheckBox';
 
 export { A2UISlider } from './Slider';
 export type { A2UISliderProps } from './Slider';
@@ -43,8 +43,8 @@ export type { A2UISliderProps } from './Slider';
 export { A2UIDateTimeInput } from './DateTimeInput';
 export type { A2UIDateTimeInputProps } from './DateTimeInput';
 
-export { A2UIMultipleChoice } from './MultipleChoice';
-export type { A2UIMultipleChoiceProps } from './MultipleChoice';
+export { A2UIChoicePicker } from './ChoicePicker';
+export type { A2UIChoicePickerProps } from './ChoicePicker';
 
 export { A2UIIcon } from './Icon';
 export type { A2UIIconProps } from './Icon';

@@ -1,6 +1,6 @@
 {
   "name": "a2ui-react-native",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "A2UI React Native Renderer - Render Google's A2UI declarative UI specification in React Native",
   "keywords": [
     "a2ui",

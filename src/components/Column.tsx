@@ -8,6 +8,7 @@ import React from 'react';
 import { View, StyleSheet, ViewStyle } from 'react-native';
 import type { ColumnComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { normalizeFlexAlignment } from '../protocol/legacy-protocol-adapter';
 
 export interface A2UIColumnProps {
   component: ColumnComponent;
@@ -40,12 +41,15 @@ export const A2UIColumn: React.FC<A2UIColumnProps> = ({
     gap,
   };
 
-  if (component.justifyContent) {
-    containerStyle.justifyContent = component.justifyContent;
+  const justifyContent = normalizeFlexAlignment(component.justify);
+  const alignItems = normalizeFlexAlignment(component.align);
+
+  if (justifyContent) {
+    containerStyle.justifyContent = justifyContent;
   }
 
-  if (component.alignItems) {
-    containerStyle.alignItems = component.alignItems;
+  if (alignItems) {
+    containerStyle.alignItems = alignItems;
   }
 
   // Resolve any custom style BoundValues

@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import type { AudioPlayerComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UIAudioPlayerProps {
   component: AudioPlayerComponent;
@@ -71,9 +72,11 @@ export const A2UIAudioPlayer: React.FC<A2UIAudioPlayerProps> = ({
     // Fire action if provided
     if (onAction && component.onPlayAction) {
       onAction({
-        actionId: component.onPlayAction,
+        name: component.onPlayAction,
         surfaceId,
-        componentId: component.id,
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: { url },
       });
     }
   }, [url, isPlaying, onAction, component.onPlayAction, component.id, surfaceId]);
@@ -159,7 +162,8 @@ export const A2UIAudioPlayer: React.FC<A2UIAudioPlayerProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   playerContainer: {
     flexDirection: 'row',
@@ -184,15 +188,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
+    fontSize: 14,
+    color: '#13161A',
+    marginBottom: EXTERNAL_MARGIN_VERTICAL,
   },
   controls: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: EXTERNAL_MARGIN_VERTICAL,
   },
   controlButton: {
     width: 40,

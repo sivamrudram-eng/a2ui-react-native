@@ -15,7 +15,7 @@ export interface SurfaceRegistryOptions {
   onSurfaceDeleted?: (surfaceId: string) => void;
 
   /** Called when a surface is updated */
-  onSurfaceUpdated?: (surfaceId: string) => void;
+  onUpdateComponents?: (surfaceId: string) => void;
 
   /** Enable debug logging */
   debug?: boolean;
@@ -23,7 +23,7 @@ export interface SurfaceRegistryOptions {
 
 export interface SurfaceRegistry {
   /** Create or update a surface */
-  createSurface: (surfaceId: string, rootId: string) => void;
+  createSurface: (surfaceId: string) => void;
 
   /** Get a surface by ID */
   getSurface: (surfaceId: string) => Surface | undefined;
@@ -56,7 +56,7 @@ export interface SurfaceRegistry {
  * @example
  * ```typescript
  * const registry = createSurfaceRegistry({
- *   onSurfaceUpdated: (id) => forceRender(),
+ *   onUpdateComponents: (id) => forceRender(),
  *   debug: true,
  * });
  *
@@ -68,7 +68,7 @@ export function createSurfaceRegistry(options: SurfaceRegistryOptions = {}): Sur
   const {
     onSurfaceCreated,
     onSurfaceDeleted,
-    onSurfaceUpdated,
+    onUpdateComponents,
     debug = false,
   } = options;
 
@@ -85,18 +85,15 @@ export function createSurfaceRegistry(options: SurfaceRegistryOptions = {}): Sur
     listeners.forEach(listener => listener(surfaceId));
   }
 
-  function createSurface(surfaceId: string, rootId: string): void {
+  function createSurface(surfaceId: string): void {
     const existing = surfaces.get(surfaceId);
 
     if (existing) {
-      // Update existing surface's rootId
-      existing.rootId = rootId;
-      log(`Updated surface root: ${surfaceId} -> ${rootId}`);
+      log(`Updated surface: ${surfaceId}`);
     } else {
       // Create new surface
       const surface: Surface = {
         id: surfaceId,
-        rootId,
         components: new Map(),
         dataModel: {},
       };
@@ -148,8 +145,8 @@ export function createSurfaceRegistry(options: SurfaceRegistryOptions = {}): Sur
 
     log(`Updated ${components.length} components in surface: ${surfaceId}`);
 
-    if (onSurfaceUpdated) {
-      onSurfaceUpdated(surfaceId);
+    if (onUpdateComponents) {
+      onUpdateComponents(surfaceId);
     }
 
     notifyListeners(surfaceId);
@@ -184,8 +181,8 @@ export function createSurfaceRegistry(options: SurfaceRegistryOptions = {}): Sur
 
     log(`Updated data model path [${path.join('.')}] in surface: ${surfaceId}`);
 
-    if (onSurfaceUpdated) {
-      onSurfaceUpdated(surfaceId);
+    if (onUpdateComponents) {
+      onUpdateComponents(surfaceId);
     }
 
     notifyListeners(surfaceId);
@@ -240,5 +237,5 @@ export function getComponentFromSurface(
  * Get the root component of a surface
  */
 export function getRootComponent(surface: Surface): A2UIComponent | undefined {
-  return surface.components.get(surface.rootId);
+  return surface.components.get("root");
 }

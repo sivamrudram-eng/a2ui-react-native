@@ -10,11 +10,10 @@
  * const App = () => {
  *   const spec = {
  *     surfaceId: 'main',
- *     rootId: 'root',
  *     components: [
- *       { id: 'root', type: 'Column', children: ['text1', 'btn1'] },
- *       { id: 'text1', type: 'Text', content: 'Hello A2UI!' },
- *       { id: 'btn1', type: 'Button', label: 'Click me', action: 'doSomething' },
+ *       { id: 'root', component: 'Column', children: ['text1', 'btn1'] },
+ *       { id: 'text1', component: 'Text', text: 'Hello A2UI!' },
+ *       { id: 'btn1', component: 'Button', label: 'Click me', action: 'doSomething' },
  *     ],
  *   };
  *
@@ -47,7 +46,7 @@ export {
   A2UICheckbox,
   A2UISlider,
   A2UIDateTimeInput,
-  A2UIMultipleChoice,
+  A2UIChoicePicker,
   A2UIIcon,
   A2UIDivider,
   A2UIVideo,
@@ -68,7 +67,7 @@ export type {
   A2UICheckboxProps,
   A2UISliderProps,
   A2UIDateTimeInputProps,
-  A2UIMultipleChoiceProps,
+  A2UIChoicePickerProps,
   A2UIIconProps,
   A2UIDividerProps,
   A2UIVideoProps,
@@ -96,9 +95,9 @@ export type {
 
 export {
   createMessageDispatcher,
-  isBeginRenderingMessage,
-  isSurfaceUpdateMessage,
-  isDataModelUpdateMessage,
+  isCreateSurfaceMessage,
+  isUpdateComponentsMessage,
+  isUpdateDataModelMessage,
   isDeleteSurfaceMessage,
   isErrorMessage,
 } from './dispatcher/message-dispatcher';
@@ -137,15 +136,12 @@ export type {
 } from './state/component-buffer';
 
 export {
-  isBoundValue,
-  isLiteralBoundValue,
   isPathBoundValue,
   getValueAtPath,
   setValueAtPath,
   resolveBoundValue,
   resolveValue,
   resolveStyleValues,
-  createRelativeDataContext,
   cloneDataModel,
 } from './state/data-model-store';
 
@@ -156,7 +152,6 @@ export {
 export type {
   // Bound Values
   BoundValue,
-  LiteralBoundValue,
   PathBoundValue,
 
   // Base Component
@@ -180,7 +175,7 @@ export type {
   CheckboxComponent,
   SliderComponent,
   DateTimeInputComponent,
-  MultipleChoiceComponent,
+  ChoicePickerComponent,
 
   // Container Components
   ModalComponent,
@@ -195,9 +190,9 @@ export type {
 
   // Messages
   A2UIMessage,
-  BeginRenderingMessage,
-  SurfaceUpdateMessage,
-  DataModelUpdateMessage,
+  CreateSurfaceMessage,
+  UpdateComponentsMessage,
+  UpdateDataModelMessage,
   DeleteSurfaceMessage,
   ErrorMessage,
 

@@ -11,8 +11,9 @@ import {
   TextInput,
   StyleSheet,
 } from 'react-native';
-import type { TextFieldComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
-import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import type { TextFieldComponent, BoundValue, PathBoundValue } from '../types/a2ui-types';
+import { resolveValue, resolveStyleValues, isPathBoundValue, setValueAtPath, parsePath } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UITextFieldProps {
   component: TextFieldComponent;
@@ -40,12 +41,17 @@ export const A2UITextField: React.FC<A2UITextFieldProps> = ({
   const handleChange = useCallback((text: string) => {
     setLocalValue(text);
 
+    if (isPathBoundValue(component.value)) {
+      const boundValue = component.value as PathBoundValue;
+      setValueAtPath(dataModel, parsePath(boundValue.path), text);
+    }
     if (onAction && component.onChangeAction) {
       onAction({
-        actionId: component.onChangeAction,
+        name: component.onChangeAction,
         surfaceId,
-        componentId: component.id,
-        data: { value: text },
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: { value: text },
       });
     }
   }, [onAction, component.onChangeAction, component.id, surfaceId]);
@@ -69,16 +75,23 @@ export const A2UITextField: React.FC<A2UITextFieldProps> = ({
     component.style as Record<string, BoundValue | string | number> | undefined,
     dataModel
   );
+  const customTextStyle = resolveStyleValues(
+    component.textStyle as Record<string, BoundValue | string | number> | undefined,
+    dataModel
+  );
 
   return (
     <View style={[styles.container, customStyle]}>
       {label && (
-        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.label}>{label}
+          {component.required && <Text style={styles.requiredLabel}>*</Text>}
+        </Text>
       )}
       <TextInput
         style={[
           styles.input,
           component.multiline && styles.multilineInput,
+          customTextStyle,
         ]}
         value={localValue}
         onChangeText={handleChange}
@@ -96,13 +109,17 @@ export const A2UITextField: React.FC<A2UITextFieldProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    width: '100%',
+    alignSelf: 'stretch',
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   label: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#3C3C43',
-    marginBottom: 6,
+    color: '#13161A',
+    marginBottom: EXTERNAL_MARGIN_VERTICAL,
+  },
+  requiredLabel: {
+    color: '#FF4D4F',
   },
   input: {
     borderWidth: 1,

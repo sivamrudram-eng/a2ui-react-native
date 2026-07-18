@@ -7,19 +7,20 @@
 import React, { useCallback } from 'react';
 import {
   Pressable,
-  Text,
   StyleSheet,
-  ViewStyle,
-  TextStyle,
 } from 'react-native';
-import type { ButtonComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
+import type { ButtonComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { handleAction } from '../protocol/action-handler';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UIButtonProps {
   component: ButtonComponent;
   dataModel: Record<string, unknown>;
   surfaceId: string;
-  onAction?: (payload: ActionPayload) => void;
+  onAction?: (payload: any) => void;
+  renderChild?: (childId: string) => React.ReactNode;
+  onButtonPress?: () => void;
 }
 
 export const A2UIButton: React.FC<A2UIButtonProps> = ({
@@ -27,6 +28,8 @@ export const A2UIButton: React.FC<A2UIButtonProps> = ({
   dataModel,
   surfaceId,
   onAction,
+  renderChild,
+  onButtonPress,
 }) => {
   // Resolve label
   const label = resolveValue(component.label, dataModel);
@@ -45,21 +48,24 @@ export const A2UIButton: React.FC<A2UIButtonProps> = ({
   const handlePress = useCallback(() => {
     if (disabled) return;
 
-    if (onAction && component.action) {
-      onAction({
-        actionId: component.action,
-        surfaceId,
-        componentId: component.id,
-      });
+    if (onButtonPress) {
+      onButtonPress();
     }
-  }, [disabled, onAction, component.action, component.id, surfaceId]);
+
+    handleAction(component.action, component.checks ?? [], {
+      surfaceId,
+      componentId: component.id,
+      dataModel,
+      onAction,
+    });
+  }, [disabled, component.action, component.checks, component.id, surfaceId, dataModel, onAction, onButtonPress]);
 
   if (!visible) {
     return null;
   }
 
   // Get variant styles
-  const variant = component.variant || 'primary';
+  const variant = component.variant;
   const variantStyles = getVariantStyles(variant, disabled);
 
   // Resolve any custom style BoundValues
@@ -67,10 +73,9 @@ export const A2UIButton: React.FC<A2UIButtonProps> = ({
     component.style as Record<string, BoundValue | string | number> | undefined,
     dataModel
   );
-
   return (
     <Pressable
-      style={({ pressed }) => [
+      style={({ pressed }: { pressed: boolean }) => [
         styles.button,
         variantStyles.button,
         pressed && !disabled && styles.pressed,
@@ -83,17 +88,15 @@ export const A2UIButton: React.FC<A2UIButtonProps> = ({
       accessibilityLabel={String(label ?? '')}
       accessibilityState={{ disabled }}
     >
-      <Text style={[styles.label, variantStyles.label, disabled && styles.labelDisabled]}>
-        {String(label ?? '')}
-      </Text>
+      {component.child && renderChild(component.child)}
     </Pressable>
   );
 };
 
 function getVariantStyles(
-  variant: 'primary' | 'secondary' | 'outline' | 'text',
+  variant: 'primary' | 'default' | 'borderless',
   _disabled: boolean
-): { button: ViewStyle; label: TextStyle } {
+) {
   switch (variant) {
     case 'primary':
       return {
@@ -105,29 +108,7 @@ function getVariantStyles(
         },
       };
 
-    case 'secondary':
-      return {
-        button: {
-          backgroundColor: '#E5E5EA',
-        },
-        label: {
-          color: '#000000',
-        },
-      };
-
-    case 'outline':
-      return {
-        button: {
-          backgroundColor: 'transparent',
-          borderWidth: 1,
-          borderColor: '#007AFF',
-        },
-        label: {
-          color: '#007AFF',
-        },
-      };
-
-    case 'text':
+    case 'borderless':
       return {
         button: {
           backgroundColor: 'transparent',
@@ -140,10 +121,12 @@ function getVariantStyles(
     default:
       return {
         button: {
-          backgroundColor: '#007AFF',
+          backgroundColor: 'transparent',
+          borderWidth: 1,
+          borderColor: '#007AFF',
         },
         label: {
-          color: '#FFFFFF',
+          color: '#007AFF',
         },
       };
   }
@@ -151,12 +134,13 @@ function getVariantStyles(
 
 const styles = StyleSheet.create({
   button: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 44,
   },
   pressed: {
     opacity: 0.7,

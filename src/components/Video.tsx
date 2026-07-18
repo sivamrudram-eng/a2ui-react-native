@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import type { VideoComponent, ActionPayload, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UIVideoProps {
   component: VideoComponent;
@@ -63,9 +64,11 @@ export const A2UIVideo: React.FC<A2UIVideoProps> = ({
     // Fire action if provided
     if (onAction && component.onPlayAction) {
       onAction({
-        actionId: component.onPlayAction,
+        name: component.onPlayAction,
         surfaceId,
-        componentId: component.id,
+        sourceComponentId: component.id,
+        timestamp: new Date().toISOString(),
+        context: { url },
       });
     }
   }, [url, onAction, component.onPlayAction, component.id, surfaceId]);
@@ -149,7 +152,8 @@ export const A2UIVideo: React.FC<A2UIVideoProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    marginVertical: 8,
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   videoContainer: {
     borderRadius: 8,

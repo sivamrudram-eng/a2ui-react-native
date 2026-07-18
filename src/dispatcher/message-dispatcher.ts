@@ -7,17 +7,17 @@
 
 import type {
   A2UIMessage,
-  BeginRenderingMessage,
-  SurfaceUpdateMessage,
-  DataModelUpdateMessage,
+  CreateSurfaceMessage,
+  UpdateComponentsMessage,
+  UpdateDataModelMessage,
   DeleteSurfaceMessage,
   ErrorMessage,
 } from '../types/a2ui-types';
 
 export interface MessageHandlers {
-  onBeginRendering?: (message: BeginRenderingMessage) => void;
-  onSurfaceUpdate?: (message: SurfaceUpdateMessage) => void;
-  onDataModelUpdate?: (message: DataModelUpdateMessage) => void;
+  onCreateSurface?: (message: CreateSurfaceMessage) => void;
+  onUpdateComponents?: (message: UpdateComponentsMessage) => void;
+  onUpdateDataModel?: (message: UpdateDataModelMessage) => void;
   onDeleteSurface?: (message: DeleteSurfaceMessage) => void;
   onError?: (message: ErrorMessage) => void;
   onUnknown?: (message: A2UIMessage) => void;
@@ -55,9 +55,9 @@ export interface MessageDispatcher {
  * ```typescript
  * const dispatcher = createMessageDispatcher({
  *   handlers: {
- *     onBeginRendering: (msg) => initializeSurface(msg),
- *     onSurfaceUpdate: (msg) => updateComponents(msg),
- *     onDataModelUpdate: (msg) => updateDataModel(msg),
+ *     onCreateSurface: (msg) => initializeSurface(msg),
+ *     onUpdateComponents: (msg) => updateComponents(msg),
+ *     onUpdateDataModel: (msg) => updateDataModel(msg),
  *   },
  *   debug: true,
  * });
@@ -86,27 +86,27 @@ export function createMessageDispatcher(options: MessageDispatcherOptions): Mess
     log(`Dispatching message type: ${message.type}`, message);
 
     switch (message.type) {
-      case 'beginRendering':
-        if (handlers.onBeginRendering) {
-          handlers.onBeginRendering(message as BeginRenderingMessage);
+      case 'createSurface':
+        if (handlers.onCreateSurface) {
+          handlers.onCreateSurface(message as CreateSurfaceMessage);
         } else {
-          log('No handler for beginRendering');
+          log('No handler for createSurface');
         }
         break;
 
-      case 'surfaceUpdate':
-        if (handlers.onSurfaceUpdate) {
-          handlers.onSurfaceUpdate(message as SurfaceUpdateMessage);
+      case 'updateComponents':
+        if (handlers.onUpdateComponents) {
+          handlers.onUpdateComponents(message as UpdateComponentsMessage);
         } else {
-          log('No handler for surfaceUpdate');
+          log('No handler for updateComponents');
         }
         break;
 
-      case 'dataModelUpdate':
-        if (handlers.onDataModelUpdate) {
-          handlers.onDataModelUpdate(message as DataModelUpdateMessage);
+      case 'updateDataModel':
+        if (handlers.onUpdateDataModel) {
+          handlers.onUpdateDataModel(message as UpdateDataModelMessage);
         } else {
-          log('No handler for dataModelUpdate');
+          log('No handler for updateDataModel');
         }
         break;
 
@@ -162,16 +162,16 @@ export function createMessageDispatcher(options: MessageDispatcherOptions): Mess
 /**
  * Type guard for checking if a message is a specific type
  */
-export function isBeginRenderingMessage(msg: A2UIMessage): msg is BeginRenderingMessage {
-  return msg.type === 'beginRendering';
+export function isCreateSurfaceMessage(msg: A2UIMessage): msg is CreateSurfaceMessage {
+  return msg.type === 'createSurface';
 }
 
-export function isSurfaceUpdateMessage(msg: A2UIMessage): msg is SurfaceUpdateMessage {
-  return msg.type === 'surfaceUpdate';
+export function isUpdateComponentsMessage(msg: A2UIMessage): msg is UpdateComponentsMessage {
+  return msg.type === 'updateComponents';
 }
 
-export function isDataModelUpdateMessage(msg: A2UIMessage): msg is DataModelUpdateMessage {
-  return msg.type === 'dataModelUpdate';
+export function isUpdateDataModelMessage(msg: A2UIMessage): msg is UpdateDataModelMessage {
+  return msg.type === 'updateDataModel';
 }
 
 export function isDeleteSurfaceMessage(msg: A2UIMessage): msg is DeleteSurfaceMessage {

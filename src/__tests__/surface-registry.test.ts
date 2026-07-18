@@ -14,29 +14,28 @@ describe('createSurfaceRegistry', () => {
     it('should create a new surface', () => {
       const registry = createSurfaceRegistry();
 
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(registry.hasSurface('main')).toBe(true);
       const surface = registry.getSurface('main');
       expect(surface?.id).toBe('main');
-      expect(surface?.rootId).toBe('root');
     });
 
-    it('should update rootId of existing surface', () => {
+    it('should update existing surface', () => {
       const registry = createSurfaceRegistry();
 
-      registry.createSurface('main', 'root1');
-      registry.createSurface('main', 'root2');
+      registry.createSurface('main');
+      registry.createSurface('main');
 
       const surface = registry.getSurface('main');
-      expect(surface?.rootId).toBe('root2');
+      expect(surface?.id).toBe('main');
     });
 
     it('should call onSurfaceCreated callback', () => {
       const onSurfaceCreated = jest.fn();
       const registry = createSurfaceRegistry({ onSurfaceCreated });
 
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(onSurfaceCreated).toHaveBeenCalledTimes(1);
       expect(onSurfaceCreated).toHaveBeenCalledWith('main');
@@ -46,8 +45,8 @@ describe('createSurfaceRegistry', () => {
       const onSurfaceCreated = jest.fn();
       const registry = createSurfaceRegistry({ onSurfaceCreated });
 
-      registry.createSurface('main', 'root');
-      registry.createSurface('main', 'newRoot');
+      registry.createSurface('main');
+      registry.createSurface('main');
 
       expect(onSurfaceCreated).toHaveBeenCalledTimes(1);
     });
@@ -56,7 +55,7 @@ describe('createSurfaceRegistry', () => {
   describe('surface retrieval', () => {
     it('should get surface by ID', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       const surface = registry.getSurface('main');
 
@@ -74,7 +73,7 @@ describe('createSurfaceRegistry', () => {
 
     it('should check if surface exists', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(registry.hasSurface('main')).toBe(true);
       expect(registry.hasSurface('nonexistent')).toBe(false);
@@ -82,8 +81,8 @@ describe('createSurfaceRegistry', () => {
 
     it('should get all surface IDs', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
-      registry.createSurface('secondary', 'root2');
+      registry.createSurface('main');
+      registry.createSurface('secondary');
 
       const ids = registry.getSurfaceIds();
 
@@ -96,7 +95,7 @@ describe('createSurfaceRegistry', () => {
   describe('surface deletion', () => {
     it('should delete a surface', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       const result = registry.deleteSurface('main');
 
@@ -115,7 +114,7 @@ describe('createSurfaceRegistry', () => {
     it('should call onSurfaceDeleted callback', () => {
       const onSurfaceDeleted = jest.fn();
       const registry = createSurfaceRegistry({ onSurfaceDeleted });
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.deleteSurface('main');
 
@@ -127,11 +126,11 @@ describe('createSurfaceRegistry', () => {
   describe('component updates', () => {
     it('should update components in a surface', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       const components: A2UIComponent[] = [
-        { id: 'root', type: 'Column', children: ['text1'] },
-        { id: 'text1', type: 'Text', content: 'Hello' },
+        { id: 'root', component: 'Column', children: ['text1'] },
+        { id: 'text1', component: 'Text', text: 'Hello' },
       ];
       registry.updateComponents('main', components);
 
@@ -140,34 +139,34 @@ describe('createSurfaceRegistry', () => {
       expect(surface?.components.get('text1')).toBeDefined();
     });
 
-    it('should call onSurfaceUpdated callback', () => {
-      const onSurfaceUpdated = jest.fn();
-      const registry = createSurfaceRegistry({ onSurfaceUpdated });
-      registry.createSurface('main', 'root');
+    it('should call onUpdateComponents callback', () => {
+      const onUpdateComponents = jest.fn();
+      const registry = createSurfaceRegistry({ onUpdateComponents });
+      registry.createSurface('main');
 
       registry.updateComponents('main', [
-        { id: 'root', type: 'Text', content: 'Hello' },
+        { id: 'root', component: 'Text', text: 'Hello' },
       ]);
 
-      expect(onSurfaceUpdated).toHaveBeenCalledWith('main');
+      expect(onUpdateComponents).toHaveBeenCalledWith('main');
     });
 
     it('should ignore updates to nonexistent surface', () => {
-      const onSurfaceUpdated = jest.fn();
-      const registry = createSurfaceRegistry({ onSurfaceUpdated });
+      const onUpdateComponents = jest.fn();
+      const registry = createSurfaceRegistry({ onUpdateComponents });
 
       registry.updateComponents('nonexistent', [
-        { id: 'root', type: 'Text', content: 'Hello' },
+        { id: 'root', component: 'Text', text: 'Hello' },
       ]);
 
-      expect(onSurfaceUpdated).not.toHaveBeenCalled();
+      expect(onUpdateComponents).not.toHaveBeenCalled();
     });
   });
 
   describe('data model updates', () => {
     it('should update data model at path', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.updateDataModel('main', ['user', 'name'], 'John');
 
@@ -179,7 +178,7 @@ describe('createSurfaceRegistry', () => {
 
     it('should replace entire data model with empty path', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       const newData = { users: [], settings: { theme: 'dark' } };
       registry.updateDataModel('main', [], newData);
@@ -190,7 +189,7 @@ describe('createSurfaceRegistry', () => {
 
     it('should create nested objects', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.updateDataModel('main', ['a', 'b', 'c'], 'value');
 
@@ -200,31 +199,31 @@ describe('createSurfaceRegistry', () => {
       });
     });
 
-    it('should call onSurfaceUpdated callback', () => {
-      const onSurfaceUpdated = jest.fn();
-      const registry = createSurfaceRegistry({ onSurfaceUpdated });
-      registry.createSurface('main', 'root');
+    it('should call onUpdateComponents callback', () => {
+      const onUpdateComponents = jest.fn();
+      const registry = createSurfaceRegistry({ onUpdateComponents });
+      registry.createSurface('main');
 
       registry.updateDataModel('main', ['key'], 'value');
 
-      expect(onSurfaceUpdated).toHaveBeenCalledWith('main');
+      expect(onUpdateComponents).toHaveBeenCalledWith('main');
     });
 
     it('should ignore updates to nonexistent surface', () => {
-      const onSurfaceUpdated = jest.fn();
-      const registry = createSurfaceRegistry({ onSurfaceUpdated });
+      const onUpdateComponents = jest.fn();
+      const registry = createSurfaceRegistry({ onUpdateComponents });
 
       registry.updateDataModel('nonexistent', ['key'], 'value');
 
-      expect(onSurfaceUpdated).not.toHaveBeenCalled();
+      expect(onUpdateComponents).not.toHaveBeenCalled();
     });
   });
 
   describe('clear', () => {
     it('should clear all surfaces', () => {
       const registry = createSurfaceRegistry();
-      registry.createSurface('main', 'root');
-      registry.createSurface('secondary', 'root2');
+      registry.createSurface('main');
+      registry.createSurface('secondary');
 
       registry.clear();
 
@@ -236,8 +235,8 @@ describe('createSurfaceRegistry', () => {
     it('should call onSurfaceDeleted for each surface', () => {
       const onSurfaceDeleted = jest.fn();
       const registry = createSurfaceRegistry({ onSurfaceDeleted });
-      registry.createSurface('main', 'root');
-      registry.createSurface('secondary', 'root2');
+      registry.createSurface('main');
+      registry.createSurface('secondary');
 
       registry.clear();
 
@@ -251,7 +250,7 @@ describe('createSurfaceRegistry', () => {
       const listener = jest.fn();
 
       registry.subscribe(listener);
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(listener).toHaveBeenCalledWith('main');
     });
@@ -259,10 +258,10 @@ describe('createSurfaceRegistry', () => {
     it('should notify subscribers on component update', () => {
       const registry = createSurfaceRegistry();
       const listener = jest.fn();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.subscribe(listener);
-      registry.updateComponents('main', [{ id: 'text', type: 'Text', content: 'Hi' }]);
+      registry.updateComponents('main', [{ id: 'text', component: 'Text', text: 'Hi' }]);
 
       expect(listener).toHaveBeenCalledWith('main');
     });
@@ -270,7 +269,7 @@ describe('createSurfaceRegistry', () => {
     it('should notify subscribers on data model update', () => {
       const registry = createSurfaceRegistry();
       const listener = jest.fn();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.subscribe(listener);
       registry.updateDataModel('main', ['key'], 'value');
@@ -281,7 +280,7 @@ describe('createSurfaceRegistry', () => {
     it('should notify subscribers on deletion', () => {
       const registry = createSurfaceRegistry();
       const listener = jest.fn();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       registry.subscribe(listener);
       registry.deleteSurface('main');
@@ -295,7 +294,7 @@ describe('createSurfaceRegistry', () => {
 
       const unsubscribe = registry.subscribe(listener);
       unsubscribe();
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(listener).not.toHaveBeenCalled();
     });
@@ -307,7 +306,7 @@ describe('createSurfaceRegistry', () => {
 
       registry.subscribe(listener1);
       registry.subscribe(listener2);
-      registry.createSurface('main', 'root');
+      registry.createSurface('main');
 
       expect(listener1).toHaveBeenCalledWith('main');
       expect(listener2).toHaveBeenCalledWith('main');
@@ -318,20 +317,20 @@ describe('createSurfaceRegistry', () => {
 describe('getComponentFromSurface', () => {
   it('should get component from surface by ID', () => {
     const registry = createSurfaceRegistry();
-    registry.createSurface('main', 'root');
+    registry.createSurface('main');
     registry.updateComponents('main', [
-      { id: 'text1', type: 'Text', content: 'Hello' } as TextComponent,
+      { id: 'text1', component: 'Text', text: 'Hello' } as TextComponent,
     ]);
 
     const surface = registry.getSurface('main')!;
     const component = getComponentFromSurface(surface, 'text1') as TextComponent;
 
-    expect(component?.content).toBe('Hello');
+    expect(component?.text).toBe('Hello');
   });
 
   it('should return undefined for missing component', () => {
     const registry = createSurfaceRegistry();
-    registry.createSurface('main', 'root');
+    registry.createSurface('main');
 
     const surface = registry.getSurface('main')!;
     const component = getComponentFromSurface(surface, 'nonexistent');
@@ -343,22 +342,22 @@ describe('getComponentFromSurface', () => {
 describe('getRootComponent', () => {
   it('should get root component of surface', () => {
     const registry = createSurfaceRegistry();
-    registry.createSurface('main', 'root');
+    registry.createSurface('main');
     registry.updateComponents('main', [
-      { id: 'root', type: 'Column', children: ['text1'] },
-      { id: 'text1', type: 'Text', content: 'Hello' },
+      { id: 'root', component: 'Column', children: ['text1'] },
+      { id: 'text1', component: 'Text', text: 'Hello' },
     ]);
 
     const surface = registry.getSurface('main')!;
     const root = getRootComponent(surface);
 
     expect(root?.id).toBe('root');
-    expect(root?.type).toBe('Column');
+    expect(root?.component).toBe('Column');
   });
 
   it('should return undefined if root not in components', () => {
     const registry = createSurfaceRegistry();
-    registry.createSurface('main', 'root');
+    registry.createSurface('main');
 
     const surface = registry.getSurface('main')!;
     const root = getRootComponent(surface);

@@ -9,7 +9,7 @@ import {
   findComponent,
   getComponentTree,
 } from '../state/component-buffer';
-import type { TextComponent } from '../types/a2ui-types';
+import type { TextComponent, ImageComponent } from '../types/a2ui-types';
 
 describe('createComponentBuffer', () => {
   describe('basic operations', () => {
@@ -17,8 +17,8 @@ describe('createComponentBuffer', () => {
       const buffer = createComponentBuffer();
       const component: TextComponent = {
         id: 'text1',
-        type: 'Text',
-        content: 'Hello World',
+        component: 'Text',
+        text: 'Hello World',
       };
 
       buffer.set(component);
@@ -28,7 +28,7 @@ describe('createComponentBuffer', () => {
 
     it('should check if component exists', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'text1', type: 'Text', content: 'Hello' });
+      buffer.set({ id: 'text1', component: 'Text', text: 'Hello' });
 
       expect(buffer.has('text1')).toBe(true);
       expect(buffer.has('nonexistent')).toBe(false);
@@ -36,7 +36,7 @@ describe('createComponentBuffer', () => {
 
     it('should remove components', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'text1', type: 'Text', content: 'Hello' });
+      buffer.set({ id: 'text1', component: 'Text', text: 'Hello' });
 
       expect(buffer.remove('text1')).toBe(true);
       expect(buffer.has('text1')).toBe(false);
@@ -51,20 +51,20 @@ describe('createComponentBuffer', () => {
 
     it('should update existing components', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'text1', type: 'Text', content: 'Hello' } as TextComponent);
-      buffer.set({ id: 'text1', type: 'Text', content: 'Updated' } as TextComponent);
+      buffer.set({ id: 'text1', component: 'Text', text: 'Hello' } as TextComponent);
+      buffer.set({ id: 'text1', component: 'Text', text: 'Updated' } as TextComponent);
 
       const component = buffer.get('text1') as TextComponent;
-      expect(component?.content).toBe('Updated');
+      expect(component?.text).toBe('Updated');
     });
   });
 
   describe('collection operations', () => {
     it('should get all component IDs', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'a', type: 'Text', content: 'A' });
-      buffer.set({ id: 'b', type: 'Text', content: 'B' });
-      buffer.set({ id: 'c', type: 'Text', content: 'C' });
+      buffer.set({ id: 'a', component: 'Text', text: 'A' });
+      buffer.set({ id: 'b', component: 'Text', text: 'B' });
+      buffer.set({ id: 'c', component: 'Text', text: 'C' });
 
       const ids = buffer.getIds();
 
@@ -76,8 +76,8 @@ describe('createComponentBuffer', () => {
 
     it('should get all components', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'a', type: 'Text', content: 'A' } as TextComponent);
-      buffer.set({ id: 'b', type: 'Image', src: 'http://example.com/b.png' });
+      buffer.set({ id: 'a', component: 'Text', text: 'A' } as TextComponent);
+      buffer.set({ id: 'b', component: 'Image', url: 'http://example.com/b.png' } as ImageComponent);
 
       const components = buffer.getAll();
 
@@ -88,8 +88,8 @@ describe('createComponentBuffer', () => {
 
     it('should clear all components', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'a', type: 'Text', content: 'A' });
-      buffer.set({ id: 'b', type: 'Text', content: 'B' });
+      buffer.set({ id: 'a', component: 'Text', text: 'A' });
+      buffer.set({ id: 'b', component: 'Text', text: 'B' });
 
       buffer.clear();
 
@@ -102,10 +102,10 @@ describe('createComponentBuffer', () => {
 
       expect(buffer.size()).toBe(0);
 
-      buffer.set({ id: 'a', type: 'Text', content: 'A' });
+      buffer.set({ id: 'a', component: 'Text', text: 'A' });
       expect(buffer.size()).toBe(1);
 
-      buffer.set({ id: 'b', type: 'Text', content: 'B' });
+      buffer.set({ id: 'b', component: 'Text', text: 'B' });
       expect(buffer.size()).toBe(2);
 
       buffer.remove('a');
@@ -114,24 +114,24 @@ describe('createComponentBuffer', () => {
 
     it('should convert to Map', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'a', type: 'Text', content: 'A' } as TextComponent);
-      buffer.set({ id: 'b', type: 'Image', src: 'http://example.com/b.png' });
+      buffer.set({ id: 'a', component: 'Text', text: 'A' } as TextComponent);
+      buffer.set({ id: 'b', component: 'Image', url: 'http://example.com/b.png' } as ImageComponent);
 
       const map = buffer.toMap();
 
       expect(map).toBeInstanceOf(Map);
       expect(map.size).toBe(2);
-      expect(map.get('a')?.type).toBe('Text');
-      expect(map.get('b')?.type).toBe('Image');
+      expect(map.get('a')?.component).toBe('Text');
+      expect(map.get('b')?.component).toBe('Image');
     });
   });
 
   describe('getChildren', () => {
     it('should get children of a component', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'parent', type: 'Column', children: ['child1', 'child2'] });
-      buffer.set({ id: 'child1', type: 'Text', content: 'Child 1' });
-      buffer.set({ id: 'child2', type: 'Text', content: 'Child 2' });
+      buffer.set({ id: 'parent', component: 'Column', children: ['child1', 'child2'] });
+      buffer.set({ id: 'child1', component: 'Text', text: 'Child 1' });
+      buffer.set({ id: 'child2', component: 'Text', text: 'Child 2' });
 
       const children = buffer.getChildren('parent');
 
@@ -142,7 +142,7 @@ describe('createComponentBuffer', () => {
 
     it('should return empty array for component without children', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'text1', type: 'Text', content: 'Hello' });
+      buffer.set({ id: 'text1', component: 'Text', text: 'Hello' });
 
       const children = buffer.getChildren('text1');
 
@@ -159,9 +159,9 @@ describe('createComponentBuffer', () => {
 
     it('should filter out missing children', () => {
       const buffer = createComponentBuffer();
-      buffer.set({ id: 'parent', type: 'Column', children: ['child1', 'missing', 'child2'] });
-      buffer.set({ id: 'child1', type: 'Text', content: 'Child 1' });
-      buffer.set({ id: 'child2', type: 'Text', content: 'Child 2' });
+      buffer.set({ id: 'parent', component: 'Column', children: ['child1', 'missing', 'child2'] });
+      buffer.set({ id: 'child1', component: 'Text', text: 'Child 1' });
+      buffer.set({ id: 'child2', component: 'Text', text: 'Child 2' });
 
       const children = buffer.getChildren('parent');
 
@@ -173,11 +173,11 @@ describe('createComponentBuffer', () => {
 describe('traverseComponents', () => {
   it('should traverse component tree depth-first', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'root', type: 'Column', children: ['a', 'b'] });
-    buffer.set({ id: 'a', type: 'Row', children: ['a1', 'a2'] });
-    buffer.set({ id: 'a1', type: 'Text', content: 'A1' });
-    buffer.set({ id: 'a2', type: 'Text', content: 'A2' });
-    buffer.set({ id: 'b', type: 'Text', content: 'B' });
+    buffer.set({ id: 'root', component: 'Column', children: ['a', 'b'] });
+    buffer.set({ id: 'a', component: 'Row', children: ['a1', 'a2'] });
+    buffer.set({ id: 'a1', component: 'Text', text: 'A1' });
+    buffer.set({ id: 'a2', component: 'Text', text: 'A2' });
+    buffer.set({ id: 'b', component: 'Text', text: 'B' });
 
     const visited: string[] = [];
     traverseComponents(buffer, 'root', (component) => {
@@ -189,9 +189,9 @@ describe('traverseComponents', () => {
 
   it('should provide correct depth', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'root', type: 'Column', children: ['a'] });
-    buffer.set({ id: 'a', type: 'Row', children: ['a1'] });
-    buffer.set({ id: 'a1', type: 'Text', content: 'A1' });
+    buffer.set({ id: 'root', component: 'Column', children: ['a'] });
+    buffer.set({ id: 'a', component: 'Row', children: ['a1'] });
+    buffer.set({ id: 'a1', component: 'Text', text: 'A1' });
 
     const depths: Record<string, number> = {};
     traverseComponents(buffer, 'root', (component, depth) => {
@@ -203,10 +203,10 @@ describe('traverseComponents', () => {
 
   it('should stop traversal when visitor returns false', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'root', type: 'Column', children: ['a', 'b', 'c'] });
-    buffer.set({ id: 'a', type: 'Text', content: 'A' } as TextComponent);
-    buffer.set({ id: 'b', type: 'Text', content: 'B' } as TextComponent);
-    buffer.set({ id: 'c', type: 'Text', content: 'C' } as TextComponent);
+    buffer.set({ id: 'root', component: 'Column', children: ['a', 'b', 'c'] });
+    buffer.set({ id: 'a', component: 'Text', text: 'A' } as TextComponent);
+    buffer.set({ id: 'b', component: 'Text', text: 'B' } as TextComponent);
+    buffer.set({ id: 'c', component: 'Text', text: 'C' } as TextComponent);
 
     const visited: string[] = [];
     traverseComponents(buffer, 'root', (component): void | false => {
@@ -233,10 +233,10 @@ describe('traverseComponents', () => {
 describe('findComponentsByType', () => {
   it('should find all components of a type', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'text1', type: 'Text', content: 'A' } as TextComponent);
-    buffer.set({ id: 'img1', type: 'Image', src: 'http://example.com/b.png' });
-    buffer.set({ id: 'text2', type: 'Text', content: 'C' } as TextComponent);
-    buffer.set({ id: 'img2', type: 'Image', src: 'http://example.com/d.png' });
+    buffer.set({ id: 'text1', component: 'Text', text: 'A' } as TextComponent);
+    buffer.set({ id: 'img1', component: 'Image', url: 'http://example.com/b.png', description: "example" });
+    buffer.set({ id: 'text2', component: 'Text', text: 'C' } as TextComponent);
+    buffer.set({ id: 'img2', component: 'Image', url: 'http://example.com/d.png', description: "example" });
 
     const textComponents = findComponentsByType(buffer, 'Text');
 
@@ -247,7 +247,7 @@ describe('findComponentsByType', () => {
 
   it('should return empty array when no components match', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'text1', type: 'Text', content: 'A' } as TextComponent);
+    buffer.set({ id: 'text1', component: 'Text', text: 'A' } as TextComponent);
 
     const images = findComponentsByType(buffer, 'Image');
 
@@ -258,19 +258,19 @@ describe('findComponentsByType', () => {
 describe('findComponent', () => {
   it('should find component by predicate', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'text1', type: 'Text', content: 'Hello' } as TextComponent);
-    buffer.set({ id: 'text2', type: 'Text', content: 'World' } as TextComponent);
+    buffer.set({ id: 'text1', component: 'Text', text: 'Hello' } as TextComponent);
+    buffer.set({ id: 'text2', component: 'Text', text: 'World' } as TextComponent);
 
-    const found = findComponent(buffer, c => (c as TextComponent).content === 'World');
+    const found = findComponent(buffer, c => (c as TextComponent).text === 'World');
 
     expect(found?.id).toBe('text2');
   });
 
   it('should return undefined when no component matches', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'text1', type: 'Text', content: 'Hello' } as TextComponent);
+    buffer.set({ id: 'text1', component: 'Text', text: 'Hello' } as TextComponent);
 
-    const found = findComponent(buffer, c => (c as TextComponent).content === 'NotFound');
+    const found = findComponent(buffer, c => (c as TextComponent).text === 'NotFound');
 
     expect(found).toBeUndefined();
   });
@@ -279,22 +279,22 @@ describe('findComponent', () => {
 describe('getComponentTree', () => {
   it('should build nested tree structure', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'root', type: 'Column', children: ['a', 'b'] });
-    buffer.set({ id: 'a', type: 'Text', content: 'A' });
-    buffer.set({ id: 'b', type: 'Row', children: ['b1'] });
-    buffer.set({ id: 'b1', type: 'Text', content: 'B1' });
+    buffer.set({ id: 'root', component: 'Column', children: ['a', 'b'] });
+    buffer.set({ id: 'a', component: 'Text', text: 'A' });
+    buffer.set({ id: 'b', component: 'Row', children: ['b1'] });
+    buffer.set({ id: 'b1', component: 'Text', text: 'B1' });
 
     const tree = getComponentTree(buffer, 'root');
 
     expect(tree).toEqual({
       id: 'root',
-      type: 'Column',
+      component: 'Column',
       children: [
-        { id: 'a', type: 'Text' },
+        { id: 'a', component: 'Text' },
         {
           id: 'b',
-          type: 'Row',
-          children: [{ id: 'b1', type: 'Text' }],
+          component: 'Row',
+          children: [{ id: 'b1', component: 'Text' }],
         },
       ],
     });
@@ -310,18 +310,18 @@ describe('getComponentTree', () => {
 
   it('should handle leaf components', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'text', type: 'Text', content: 'Hello' });
+    buffer.set({ id: 'text', component: 'Text', text: 'Hello' });
 
     const tree = getComponentTree(buffer, 'text');
 
-    expect(tree).toEqual({ id: 'text', type: 'Text' });
+    expect(tree).toEqual({ id: 'text', component: 'Text' });
   });
 
   it('should filter out null children', () => {
     const buffer = createComponentBuffer();
-    buffer.set({ id: 'root', type: 'Column', children: ['a', 'missing', 'b'] });
-    buffer.set({ id: 'a', type: 'Text', content: 'A' });
-    buffer.set({ id: 'b', type: 'Text', content: 'B' });
+    buffer.set({ id: 'root', component: 'Column', children: ['a', 'missing', 'b'] });
+    buffer.set({ id: 'a', component: 'Text', text: 'A' });
+    buffer.set({ id: 'b', component: 'Text', text: 'B' });
 
     const tree = getComponentTree(buffer, 'root');
 

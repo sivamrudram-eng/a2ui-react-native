@@ -43,7 +43,7 @@ src/
 │   ├── Checkbox.tsx          # A2UI Checkbox → TouchableOpacity
 │   ├── Slider.tsx            # A2UI Slider → PanResponder
 │   ├── DateTimeInput.tsx     # A2UI DateTimeInput → TextInput
-│   ├── MultipleChoice.tsx    # A2UI MultipleChoice → Modal Picker
+│   ├── ChoicePicker.tsx    # A2UI ChoicePicker → Modal Picker
 │   ├── Icon.tsx              # A2UI Icon → Text (emoji fallback)
 │   ├── Divider.tsx           # A2UI Divider → View
 │   ├── Video.tsx             # A2UI Video → Placeholder (expo-av)
@@ -62,9 +62,9 @@ src/
 ### A2UI Protocol
 
 **Message Types (Server → Client):**
-- `beginRendering` - Initialize a new surface
-- `surfaceUpdate` - Add/update component definitions
-- `dataModelUpdate` - Update data model values
+- `createSurface` - Initialize a new surface
+- `updateComponents` - Add/update component definitions
+- `updateDataModel` - Update data model values
 - `deleteSurface` - Remove a surface
 
 **Action Types (Client → Server):**
@@ -86,10 +86,10 @@ src/
 | TextField | `<TextInput>` | Complete |
 | Modal | `<Modal>` | Complete |
 | Tabs | Custom TabView | Complete |
-| Checkbox | `<TouchableOpacity>` | Complete |
+| CheckBox | `<TouchableOpacity>` | Complete |
 | Slider | Custom PanResponder | Complete |
 | DateTimeInput | `<TextInput>` | Complete |
-| MultipleChoice | Modal Picker | Complete |
+| ChoicePicker | Modal Picker | Complete |
 | Icon | Text (emoji) | Complete |
 | Divider | `<View>` | Complete |
 | Video | Placeholder | Complete |
@@ -125,16 +125,15 @@ const customTheme = createTheme({
 ### JSONL Streaming
 A2UI uses JSON Lines format for streaming. Each line is a complete JSON message:
 ```
-{"type":"beginRendering","surfaceId":"main","rootId":"root"}
-{"type":"surfaceUpdate","components":[{"id":"root","type":"Text","content":"Hello"}]}
+{"type":"createSurface","surfaceId":"main","rootId":"root"}
+{"type":"updateComponents","components":[{"id":"root","component":"Text","text":"Hello"}]}
 ```
 
 ### Data Binding
 Components can reference data model values via BoundValue:
 ```typescript
 interface BoundValue {
-  type: 'literal' | 'path';
-  value: string | number | boolean;  // For literal
+  type: 'path';
   path?: string[];                    // For path reference
 }
 ```

@@ -17,14 +17,13 @@ describe('createJSONLParser', () => {
         onMessage: (msg) => messages.push(msg),
       });
 
-      parser.feed('{"type":"beginRendering","surfaceId":"main","rootId":"root"}\n');
+      parser.feed('{"type":"createSurface","surfaceId":"main"}\n');
       parser.end();
 
       expect(messages).toHaveLength(1);
       expect(messages[0]).toEqual({
-        type: 'beginRendering',
+        type: 'createSurface',
         surfaceId: 'main',
-        rootId: 'root',
       });
     });
 
@@ -34,13 +33,13 @@ describe('createJSONLParser', () => {
         onMessage: (msg) => messages.push(msg),
       });
 
-      parser.feed('{"type":"beginRendering","surfaceId":"main","rootId":"root"}\n');
-      parser.feed('{"type":"surfaceUpdate","surfaceId":"main","components":[]}\n');
+      parser.feed('{"type":"createSurface","surfaceId":"main"}\n');
+      parser.feed('{"type":"updateComponents","surfaceId":"main","components":[]}\n');
       parser.end();
 
       expect(messages).toHaveLength(2);
-      expect(messages[0].type).toBe('beginRendering');
-      expect(messages[1].type).toBe('surfaceUpdate');
+      expect(messages[0].type).toBe('createSurface');
+      expect(messages[1].type).toBe('updateComponents');
     });
 
     it('should handle chunked input across message boundaries', () => {
@@ -50,13 +49,13 @@ describe('createJSONLParser', () => {
       });
 
       // Split a message across multiple chunks
-      parser.feed('{"type":"begin');
-      parser.feed('Rendering","surfaceId":"main"');
-      parser.feed(',"rootId":"root"}\n');
+      parser.feed('{"type":"create');
+      parser.feed('Surface","surfaceId":"main"');
+      parser.feed('}\n');
       parser.end();
 
       expect(messages).toHaveLength(1);
-      expect(messages[0].type).toBe('beginRendering');
+      expect(messages[0].type).toBe('createSurface');
     });
 
     it('should skip empty lines', () => {
@@ -65,7 +64,7 @@ describe('createJSONLParser', () => {
         onMessage: (msg) => messages.push(msg),
       });
 
-      parser.feed('\n\n{"type":"beginRendering","surfaceId":"main","rootId":"root"}\n\n');
+      parser.feed('\n\n{"type":"createSurface","surfaceId":"main"}\n\n');
       parser.end();
 
       expect(messages).toHaveLength(1);
@@ -77,7 +76,7 @@ describe('createJSONLParser', () => {
         onMessage: (msg) => messages.push(msg),
       });
 
-      parser.feed('{"type":"beginRendering","surfaceId":"main","rootId":"root"}');
+      parser.feed('{"type":"createSurface","surfaceId":"main"}');
       parser.end();
 
       expect(messages).toHaveLength(1);
@@ -126,7 +125,7 @@ describe('createJSONLParser', () => {
       });
 
       parser.feed('invalid\n');
-      parser.feed('{"type":"beginRendering","surfaceId":"main","rootId":"root"}\n');
+      parser.feed('{"type":"createSurface","surfaceId":"main"}\n');
       parser.end();
 
       expect(errors).toHaveLength(1);
@@ -142,7 +141,7 @@ describe('createJSONLParser', () => {
         onComplete: () => { completed = true; },
       });
 
-      parser.feed('{"type":"beginRendering","surfaceId":"main","rootId":"root"}\n');
+      parser.feed('{"type":"createSurface","surfaceId":"main"}\n');
       expect(completed).toBe(false);
 
       parser.end();
@@ -157,11 +156,11 @@ describe('createJSONLParser', () => {
 
       parser.feed('{"type":"begin');
       parser.reset();
-      parser.feed('{"type":"surfaceUpdate","surfaceId":"main","components":[]}\n');
+      parser.feed('{"type":"updateComponents","surfaceId":"main","components":[]}\n');
       parser.end();
 
       expect(messages).toHaveLength(1);
-      expect(messages[0].type).toBe('surfaceUpdate');
+      expect(messages[0].type).toBe('updateComponents');
     });
   });
 });
@@ -169,14 +168,14 @@ describe('createJSONLParser', () => {
 describe('parseJSONL', () => {
   it('should parse multiple lines at once', () => {
     const input = `
-{"type":"beginRendering","surfaceId":"main","rootId":"root"}
-{"type":"surfaceUpdate","surfaceId":"main","components":[]}
+{"type":"createSurface","surfaceId":"main"}
+{"type":"updateComponents","surfaceId":"main","components":[]}
 `;
     const messages = parseJSONL(input);
 
     expect(messages).toHaveLength(2);
-    expect(messages[0].type).toBe('beginRendering');
-    expect(messages[1].type).toBe('surfaceUpdate');
+    expect(messages[0].type).toBe('createSurface');
+    expect(messages[1].type).toBe('updateComponents');
   });
 
   it('should throw on parse errors', () => {
@@ -191,44 +190,44 @@ describe('parseJSONL', () => {
 });
 
 describe('validateA2UIMessage', () => {
-  it('should validate beginRendering messages', () => {
+  it('should validate createSurface messages', () => {
     expect(validateA2UIMessage({
-      type: 'beginRendering',
+      type: 'createSurface',
       surfaceId: 'main',
       rootId: 'root',
     })).toBe(true);
 
     expect(validateA2UIMessage({
-      type: 'beginRendering',
+      type: 'createSurface',
       surfaceId: 'main',
       // missing rootId
     })).toBe(false);
   });
 
-  it('should validate surfaceUpdate messages', () => {
+  it('should validate updateComponents messages', () => {
     expect(validateA2UIMessage({
-      type: 'surfaceUpdate',
+      type: 'updateComponents',
       surfaceId: 'main',
       components: [],
     })).toBe(true);
 
     expect(validateA2UIMessage({
-      type: 'surfaceUpdate',
+      type: 'updateComponents',
       surfaceId: 'main',
       components: 'not an array',
     })).toBe(false);
   });
 
-  it('should validate dataModelUpdate messages', () => {
+  it('should validate updateDataModel messages', () => {
     expect(validateA2UIMessage({
-      type: 'dataModelUpdate',
+      type: 'updateDataModel',
       surfaceId: 'main',
       path: ['user', 'name'],
       value: 'John',
     })).toBe(true);
 
     expect(validateA2UIMessage({
-      type: 'dataModelUpdate',
+      type: 'updateDataModel',
       surfaceId: 'main',
       path: 'not an array',
     })).toBe(false);

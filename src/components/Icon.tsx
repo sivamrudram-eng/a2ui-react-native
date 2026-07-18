@@ -9,6 +9,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import type { IconComponent, BoundValue } from '../types/a2ui-types';
 import { resolveValue, resolveStyleValues } from '../state/data-model-store';
+import { EXTERNAL_MARGIN_VERTICAL, EXTERNAL_MARGIN_HORIZONTAL } from '../theme';
 
 export interface A2UIIconProps {
   component: IconComponent;
@@ -22,7 +23,9 @@ const ICON_MAP: Record<string, string> = {
   'home': '🏠',
   'menu': '☰',
   'back': '←',
+  'arrowback': '←',
   'forward': '→',
+  'arrowforward': '→',
   'up': '↑',
   'down': '↓',
   'close': '✕',
@@ -37,8 +40,11 @@ const ICON_MAP: Record<string, string> = {
   'settings': '⚙️',
   'refresh': '🔄',
   'share': '📤',
+  'send': '📤',
   'download': '⬇️',
   'upload': '⬆️',
+  'attachfile': '📎',
+  'print': '🖨️',
 
   // Status
   'info': 'ℹ️',
@@ -46,29 +52,51 @@ const ICON_MAP: Record<string, string> = {
   'error': '❌',
   'success': '✅',
   'loading': '⏳',
+  'help': '❓',
 
   // Communication
   'email': '📧',
+  'mail': '📧',
   'phone': '📞',
+  'call': '📞',
   'message': '💬',
   'notification': '🔔',
+  'notifications': '🔔',
+  'notificationsoff': '🔕',
 
   // Content
   'file': '📄',
   'folder': '📁',
   'image': '🖼️',
+  'photo': '🖼️',
   'video': '🎬',
   'audio': '🎵',
   'calendar': '📅',
+  'calendartoday': '📅',
+  'event': '✈️',
   'clock': '🕐',
   'location': '📍',
+  'locationon': '📍',
+  'camera': '📷',
+  'payment': '💳',
+  'shoppingcart': '🛒',
 
   // User
   'user': '👤',
+  'person': '👤',
+  'accountcircle': '👤',
   'users': '👥',
   'star': '⭐',
+  'starhalf': '⭐',
+  'staroff': '⭕',
   'heart': '❤️',
+  'favorite': '❤️',
+  'favoriteoff': '🤍',
   'bookmark': '🔖',
+  'lock': '🔒',
+  'lockopen': '🔓',
+  'visibility': '👁️',
+  'visibilityoff': '👁️‍🗨️',
 
   // Media controls
   'play': '▶️',
@@ -78,6 +106,8 @@ const ICON_MAP: Record<string, string> = {
   'previous': '⏮️',
   'volume': '🔊',
   'mute': '🔇',
+  'morevert': '⋮',
+  'morehoriz': '☰',
 };
 
 export const A2UIIcon: React.FC<A2UIIconProps> = ({
@@ -102,8 +132,8 @@ export const A2UIIcon: React.FC<A2UIIconProps> = ({
 
   // Resolve size
   const size = typeof component.size === 'object'
-    ? Number(resolveValue(component.size, dataModel) ?? 24)
-    : (component.size ?? 24);
+    ? Number(resolveValue(component.size, dataModel) ?? 16)
+    : (component.size ?? 16);
 
   // Resolve color
   const color = typeof component.color === 'object'
@@ -117,7 +147,11 @@ export const A2UIIcon: React.FC<A2UIIconProps> = ({
   );
 
   // Get icon character
-  const iconChar = ICON_MAP[iconName.toLowerCase()] || iconName;
+  const iconChar = ICON_MAP[iconName.toLowerCase()];
+
+  if (!iconChar) {
+    return null;
+  }
 
   return (
     <View style={[styles.container, customStyle]}>
@@ -132,6 +166,8 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
     justifyContent: 'center',
+    marginVertical: EXTERNAL_MARGIN_VERTICAL,
+    marginHorizontal: EXTERNAL_MARGIN_HORIZONTAL,
   },
   icon: {
     textAlign: 'center',
